@@ -1007,7 +1007,7 @@ class HacasaNova extends LitElement {
         ${topPills(this)}
         <div class="time"><b>${this.now}</b></div>
         ${phone && this.config.phoneNav === "top" ? html`
-          <button class=${classMap({ sbtn: true, on: !!this.searchOpen })} title=${t("Zoeken")} @click=${() => { this.searchOpen = !this.searchOpen; if (!this.searchOpen) this.search = ""; this.drawer = false; }}><img src=${icon(this.searchOpen ? "close" : "search")} alt=""></button>
+          ${this.config.hideSearch ? nothing : html`<button class=${classMap({ sbtn: true, on: !!this.searchOpen })} title=${t("Zoeken")} @click=${() => { this.searchOpen = !this.searchOpen; if (!this.searchOpen) this.search = ""; this.drawer = false; }}><img src=${icon(this.searchOpen ? "close" : "search")} alt=""></button>`}
           <button class="menu" title=${t("Menu")} @click=${() => { this.drawer = !this.drawer; this.navFloor = this.drawer ? this.floorOf(room) : null; }}><img src=${icon(this.drawer ? "close" : "menu")} alt="menu"></button>
           ${this.searchOpen && !this.settings ? searchBar(this) : nothing}` : nothing}
       </nav>
@@ -1053,10 +1053,10 @@ class HacasaNova extends LitElement {
         <a class=${classMap({ active: !room && !isPage })} title=${t("Thuis")} @click=${() => this.go(null)}><img class="ico" src=${icon("home")} alt=""><span>${t("Thuis")}</span></a>
         <a class=${classMap({ rtab: true, active: !!room })} title=${t("Kamers")} @click=${() => { this.drawer = !this.drawer; this.navFloor = this.drawer ? this.floorOf(room) : null; }}><img class="ico" src=${icon("floorplan")} alt=""><span>${room ? room.name : t("Kamers")}</span></a>
         ${shortcuts.map(k => html`<a class=${classMap({ active: this.page === k })} title=${t(PAGES[k].label)} @click=${() => { this.drawer = false; this.goPath("__" + k + "__"); }}>${ico(PAGES[k].icon)}<span>${t(PAGES[k].label)}</span></a>`)}
-        <span class="sep"></span>
-        <a class=${classMap({ more: true, active: !!isPage && !shortcuts.includes(this.page) && !this.libNav().some(m => m.active) })} title=${t("Meer")} @click=${() => this.openPopup({ type: "more" })}><img class="ico" src=${icon("dots")} alt=""><span>${t("Meer")}</span></a>
+        ${this.config.hideMore ? nothing : html`<span class="sep"></span>
+        <a class=${classMap({ more: true, active: !!isPage && !shortcuts.includes(this.page) && !this.libNav().some(m => m.active) })} title=${t("Meer")} @click=${() => this.openPopup({ type: "more" })}><img class="ico" src=${icon("dots")} alt=""><span>${t("Meer")}</span></a>`}
       </div>`}
-      <button class=${classMap({ sbtn: true, on: srch })} title=${t("Zoeken")} @click=${toggleSearch}><img src=${icon(srch ? "close" : "search")} alt=""></button>
+      ${this.config.hideSearch ? nothing : html`<button class=${classMap({ sbtn: true, on: srch })} title=${t("Zoeken")} @click=${toggleSearch}><img src=${icon(srch ? "close" : "search")} alt=""></button>`}
     </div>`;
   }
     /** rooms that don't fit in the bar go under the "+N" pill (#195); the open room always stays in the bar.
@@ -1141,7 +1141,8 @@ class HacasaNova extends LitElement {
   renderLinks(room, isPage) {
     if (this.searchOpen && !this.drawer && !vpPhone()) return html`<div class="links pill srch">${searchBar(this)}</div>`;
     const mvs = this.libNav();
-    let more = html`<span class="sep"></span><a class=${classMap({ more: true, active: !!isPage && !mvs.some(m => m.active) })} @click=${() => { this.drawer = false; this.openPopup({ type: "more" }); }}>${t("Meer")}</a><a class=${classMap({ search: true, active: !!this.searchOpen })} title=${t("Zoeken")} @click=${() => { this.searchOpen = !this.searchOpen; if (!this.searchOpen) this.search = ""; }}><img class="ico" src=${icon("search")} alt=""></a>`;
+    const { hideMore, hideSearch } = this.config;   // Settings › Top bar: leave More and/or the search button out of the bar
+    let more = hideMore && hideSearch ? nothing : html`<span class="sep"></span>${hideMore ? nothing : html`<a class=${classMap({ more: true, active: !!isPage && !mvs.some(m => m.active) })} @click=${() => { this.drawer = false; this.openPopup({ type: "more" }); }}>${t("Meer")}</a>`}${hideSearch ? nothing : html`<a class=${classMap({ search: true, active: !!this.searchOpen })} title=${t("Zoeken")} @click=${() => { this.searchOpen = !this.searchOpen; if (!this.searchOpen) this.search = ""; }}><img class="ico" src=${icon("search")} alt=""></a>`}`;
     const groups = this.config.navMode === "floors" ? this.floorGroups : [];
     let homeLink = nothing;   // (the bar has its own home tab)
     if (this.drawer && this.config.phoneNav === "top" && vpPhone()) {

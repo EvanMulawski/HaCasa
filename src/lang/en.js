@@ -2242,4 +2242,7 @@ export default {
   "Aan de slag": "Get started",
   "HaCasa Nova {v} is geïnstalleerd, maar deze browser houdt de oude versie vast. Wis de cache van de browser of de app.": "HaCasa Nova {v} is installed, but this browser holds on to the old version. Clear the cache of the browser or the app.",
   "Bijgewerkt naar HaCasa Nova {v}": "Updated to HaCasa Nova {v}",
+  "Knop Meer": "More button", "Zoekknop": "Search button",
+  "uit = geen Meer in de balk, ook niet op telefoon; de instellingen blijven bereikbaar via /-/settings achter het adres van het dashboard": "off = no More in the bar, on phones too; settings stay reachable at /-/settings after the dashboard's address",
+  "uit = geen zoekknop in de balk, ook niet op telefoon": "off = no search button in the bar, on phones too",
 };

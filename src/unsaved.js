@@ -29,7 +29,7 @@ const LABELS = () => ({
   pages: t("Pagina's"), cards: t("Kaarten"), home: t("Startpagina"), topbar: t("Bovenbalk"), wxStyle: t("Weerstijl"), wxBack: t("Weerachtergrond"), wxSky: t("Weerlucht"), wxIcon: t("Weericonen"), timeFormat: t("Tijdnotatie"),
   modes: t("Modi"), photos: t("Foto's"), music: t("Muziek"), media: t("Media"), jellyfin: t("Jellyfin-account"), planes: t("Vliegtuigen"), perfMode: t("Prestatiemodus"), looks: t("Uiterlijk per apparaat"), tablet: t("Tablets"), computer: t("Computers"), dyn: t("Dynamisch"),
   fest: t("Feestdagen en seizoenen"), groups: t("Groepen"), graphs: t("Grafieken"), attention: t("Aandacht"), roomImage: t("Standaardachtergrond"), pageBg: t("Standaardachtergrond"), homeImage: t("Foto startpagina"), imageNight: t("Nachtfoto"), nightBy: t("Wisselen bij"), times: t("Per tijdstip"), bgMode: t("Soort achtergrond"), bgBlur: t("Foto vervagen"), noMotion: t("Beweging"),
-  devices: t("Apparaten"), pills: t("Statuspillen"), more: t("Meer-menu"), pageModes: t("Extra pagina's"), navMode: t("Navigatie"), phoneNav: t("Telefoon"),
+  devices: t("Apparaten"), pills: t("Statuspillen"), more: t("Meer-menu"), pageModes: t("Extra pagina's"), navMode: t("Navigatie"), phoneNav: t("Telefoon"), hideMore: t("Knop Meer"), hideSearch: t("Zoekknop"),
   image: t("Achtergrond"), greeting: t("Begroeting"), lowBattery: t("Batterij bijna leeg"), weather: t("Weer"), situations: t("Situaties"), reflect: t("Reflectie"), cardRows: t("Kaartrijen"), sideMargin: t("Zijmarges"),
   templates: t("Templatekaarten"), idleMinutes: t("Schermbeveiliging"), saver: t("Schermbeveiliging"), after: t("Starten na"), wake: t("Wakker worden"), night: t("Nacht"), overlay: t("Over elke modus"), schedule: t("Schema"), hidden: t("Verborgen kaarten"), order: t("Volgorde"), dim: t("Helderheid"),
   bgPos: t("Uitsnede"), bgMove: t("Bewegende achtergrond"), wash: t("Overlay"), washColor: t("Kleur van de overlay"), washA: t("Dekking van de overlay"), lines: t("Eigen regels"), add: t("Toegevoegde kaarten"), keep: t("Toegevoegde kaarten"), ticker: t("Meldingenregel"),
@@ -44,7 +44,7 @@ const entName = (p, id) => p.hass?.states?.[id]?.attributes?.friendly_name || id
 
 /** where a setting lives in Settings: its section (tab), the group in it (to open and flash) and, for a page, the page */
 const LOOK = { theme: "Uiterlijk", themeCss: "Uiterlijk", themeKeep: "Uiterlijk", themeMode: "Uiterlijk", font: "Uiterlijk", reflect: "Uiterlijk", perfMode: "Uiterlijk", noMotion: "Uiterlijk", looks: "Uiterlijk", pageWeather: "Uiterlijk", cardRows: "Uiterlijk", sideMargin: "Uiterlijk", title: "Uiterlijk",
-  language: "Taal en tijd", timeFormat: "Taal en tijd", topbar: "Bovenbalk", navMode: "Bovenbalk", navExpand: "Bovenbalk", maxRooms: "Bovenbalk", rooms: "Bovenbalk",
+  language: "Taal en tijd", timeFormat: "Taal en tijd", topbar: "Bovenbalk", navMode: "Bovenbalk", navExpand: "Bovenbalk", maxRooms: "Bovenbalk", rooms: "Bovenbalk", hideMore: "Bovenbalk", hideSearch: "Bovenbalk",
   phoneNav: "Op telefoon", bottomTabs: "Op telefoon" };
 const SAVER = { after: "Wanneer", where: "Wanneer", busy: "Wanneer", modes: "Wat er te zien is", how: "Wat er te zien is", mode: "Wat er te zien is", every: "Wat er te zien is", shuffle: "Wat er te zien is", schedule: "Wat er te zien is", overlay: "Over elke modus", wake: "Wakker worden", night: "Nacht" };
 const HOME = { attention: "Aandacht", lowBattery: "Aandacht", quick: "Snelle acties", tickerCalendars: "Regel onder de begroeting", energy: ["conn", "Energie"], calendars: ["conn", "Agenda's"], waste: ["conn", "Afval"],

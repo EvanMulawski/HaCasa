@@ -355,6 +355,8 @@ export function renderSettings(p) {
           <button title=${t("Verbergen")} @click=${() => setRooms(selected.filter(x => x.id !== a.id))}>×</button></li>`)}
         ${rest.map(a => html`<li><span>${a.name}</span><button title=${t("Tonen")} @click=${() => setRooms([...selected, a])}>+</button></li>`)}
         </ul>
+        ${field(t("Knop Meer"), check(!d.hideMore, v => set("hideMore", v ? undefined : true)), t("uit = geen Meer in de balk, ook niet op telefoon; de instellingen blijven bereikbaar via /-/settings achter het adres van het dashboard"))}
+        ${field(t("Zoekknop"), check(!d.hideSearch, v => set("hideSearch", v ? undefined : true)), t("uit = geen zoekknop in de balk, ook niet op telefoon"))}
         ${topbarFields(p, tbc, setTb, field)}`, { foot: t("de naam linksboven, de kamers in het midden en de knoppen rechtsboven, naast de klok") })}
       ${grp(t("Op telefoon"), () => html`
         ${field(t("Balk op telefoon"), pills([{ v: "", l: t("onderaan") }, { v: "top", l: t("bovenaan") }], d.phoneNav, "", v => set("phoneNav", v)), t("onderaan: thuis, kamers, twee sneltoetsen en meer; bovenaan: menu- en zoekknop in de bovenbalk zoals in 3.0"))}
