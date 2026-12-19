@@ -2202,4 +2202,5 @@ export default {
   "Aan de slag": "Los geht's",
   "HaCasa Nova {v} is geïnstalleerd, maar deze browser houdt de oude versie vast. Wis de cache van de browser of de app.": "HaCasa Nova {v} ist installiert, aber dieser Browser hält an der alten Version fest. Leere den Cache des Browsers oder der App.",
   "Bijgewerkt naar HaCasa Nova {v}": "Auf HaCasa Nova {v} aktualisiert",
+  "getint als de pil uit is, gevuld als hij oplicht": "getönt, solange die Pille aus ist, gefüllt, wenn sie leuchtet",
 };

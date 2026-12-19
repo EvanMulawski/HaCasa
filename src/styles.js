@@ -227,6 +227,16 @@ const nova = css`
   .pills button.padd ha-icon{width:18px;height:18px;--mdc-icon-size:18px}
   .pills button ha-icon.pedit{width:14px;height:14px;--mdc-icon-size:14px;opacity:.7;margin-left:-2px}
   .title .pills + .quick{margin-top:10px}
+  /* a pill with its own colour (pills.js): doubled class to win over Classic and theme pill surfaces */
+  .pills button.tint.tint{background:color-mix(in srgb,var(--pc) 22%,transparent);border-color:color-mix(in srgb,var(--pc) 55%,transparent)}
+  .pills button.tint.tint ha-icon{color:var(--pc)}
+  .pills button.tint.tint.on{background:var(--pc);border-color:var(--pc);color:#fff;--hc-ink-rgb:255,255,255}   /* literal: text on the user's own pill colour, light or dark by contrast */
+  .pills button.tint.tint.on.tdark{color:#1d1d1f;--hc-ink-rgb:29,29,31}   /* literal: dark text on a light pill colour */
+  .pills button.tint.tint.on ha-icon{color:inherit}
+  .pills button.tint.tint.on img.ico{filter:brightness(0) invert(1)}
+  .pills button.tint.tint.on.tdark img.ico{filter:brightness(0) opacity(.85)}
+  .pills button.tint.tint:active{background:color-mix(in srgb,var(--pc) 40%,transparent)}
+  .pills button.tint.tint.on:active{filter:brightness(.88)}
   .title .temp>span{min-width:0;max-width:100%;overflow-wrap:anywhere}
   .ticker div{position:absolute;left:0;top:0;height:24px;display:flex;align-items:center;gap:10px;opacity:0;transform:translateY(100%);transition:opacity .45s var(--ease),transform .45s var(--ease);white-space:nowrap}
   .ticker div.show{opacity:1;transform:none}

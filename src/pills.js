@@ -10,10 +10,17 @@ import { dragRows } from "./drag.js";
 import { condFields } from "./settings.js";
 import { iconInput } from "./iconpicker.js";
 import { options, entityIds, numericIds, serviceNames } from "./lists.js";
+import { swatches } from "./themes.js";
 
 export const BUILTIN_PILLS = { lights: { name: "Lampen", icon: "mdi:lightbulb-outline" }, doors: { name: "Deuren & ramen", icon: "mdi:door" }, attention: { name: "Aandacht", icon: "mdi:alert-circle-outline" } };
 const isTpl = s => /\{[{%]/.test(s || "");
 const tplKey = (key, x) => `pill:${key}:${x.id}`;
+/** a pill's own colour (`color`, a hex): tinted while off, filled while lit, with dark or light text — whichever reads */
+export const PILL_COLORS = ["#f2b63a", "#f2694b", "#e0567f", "#7aa7ff", "#4fc3c7", "#8fbf7a", "#c56bff"];   // literal: pill colour choices
+const HEX6 = /^#[0-9a-f]{6}$/i;
+const lightBg = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b > .32; };
+const tint = c => HEX6.test(c || "") ? { "tint": true, "tdark": lightBg(c) } : {};
+const tintStyle = c => HEX6.test(c || "") ? `--pc:${c}` : "";
 
 /** the page's pills in order; built-ins that are missing from a saved list (new in a later version) are added at the end */
 export function pillList(p, key, pc = p.pageCfg(key)) {
@@ -84,15 +91,15 @@ export function renderPills(p, key, h, { list, preview = false } = {}) {
     const cond = condHiddenBy(p, x, tplKey(key, x));
     if (cond && !preview) continue;
     const r = resolve(p, key, x, h, preview); if (!r) continue;
-    out.push({ ...r, cond: cond || r.cond, id: x.id });
+    out.push({ ...r, cond: cond || r.cond, id: x.id, color: x.color });
   }
   const admin = !!p.hass?.user?.is_admin, editing = admin && p.editing?.(key);   // the + to add a pill only shows while the page is in edit mode
   if (!out.length && (preview || !editing)) return preview ? html`<div class="pills"><span class="none">${t("Geen pillen zichtbaar")}</span></div>` : nothing;
-  if (preview) return html`<div class="pills">${out.map(x => html`<button class=${classMap({ on: !!x.on, cond: !!x.cond, tap: !!x.tap })} @click=${ev => ev.stopPropagation()}>${x.icon}<span>${x.text}</span></button>`)}</div>`;
+  if (preview) return html`<div class="pills">${out.map(x => html`<button class=${classMap({ on: !!x.on, cond: !!x.cond, tap: !!x.tap, ...tint(x.color) })} style=${tintStyle(x.color)} @click=${ev => ev.stopPropagation()}>${x.icon}<span>${x.text}</span></button>`)}</div>`;
   // admins edit a pill right here: hold it, or tap it while the page is in edit mode (popup "pilledit" in popups.js)
   const edit = x => () => p.openPopup({ type: "pilledit", key, pill: x.id });
   const add = () => { const id = "p" + Date.now().toString(36); p.openPopup({ type: "pilledit", key, pill: id, draft: { pills: [...pillList(p, key), { id, icon: "mdi:information-outline", text: "" }] } }); };
-  return html`<div class=${classMap({ pills: true, editable: !!editing })}>${out.map(x => html`<button class=${classMap({ on: !!x.on, cond: !!x.cond, tap: !!x.tap || editing })} @click=${ev => ev.stopPropagation()}
+  return html`<div class=${classMap({ pills: true, editable: !!editing })}>${out.map(x => html`<button class=${classMap({ on: !!x.on, cond: !!x.cond, tap: !!x.tap || editing, ...tint(x.color) })} style=${tintStyle(x.color)} @click=${ev => ev.stopPropagation()}
     ${pressDir(p, { tap: editing ? edit(x) : () => x.tap?.(), hold: admin ? edit(x) : null })}>${x.icon}<span>${x.text}</span>${editing ? html`<ha-icon class="pedit" icon="mdi:pencil-outline"></ha-icon>` : nothing}</button>`)}${editing ? html`<button class="padd" title=${t("Pil toevoegen")} @click=${ev => { ev.stopPropagation(); add(); }}><ha-icon icon="mdi:plus"></ha-icon></button>` : nothing}</div>`;
 }
 
@@ -151,6 +158,7 @@ export function pillEditor(p, pop, key, d, upd) {
         : html`${row(t("Tekst"), inp(x, "text", t("bv. Wasmachine {{ states('sensor.wasmachine') }}")), t("vaste tekst of Jinja; leeg = de staat van de entiteit"))}
           ${row(t("Entiteit"), html`<input type="text" list="hcn-pill-entities" .value=${x.entity || ""} placeholder="switch.x" @change=${e => patch(x.id, { entity: e.target.value || undefined })}>`, t("optioneel: voor de tekst, tikken en oplichten"))}
           ${row(t("Oplichten"), seg(x, "active", [["", t("als de entiteit aan is")], ["always", t("altijd")], ["never", t("nooit")]]))}`}
+      ${row(t("Kleur"), swatches(x.color, PILL_COLORS, t("standaard"), c => patch(x.id, { color: c || undefined }), t("Kleur")), t("getint als de pil uit is, gevuld als hij oplicht"))}
       ${row(t("Tikken"), seg(x, "tap", b ? [["", t("details openen")], ["nav", t("naar pagina")], ["none", t("niets")]] : [["", x.entity ? t("Home Assistant-dialoog") : t("niets")], ...(x.entity ? [["toggle", t("schakelen")]] : []), ["list", t("lijst")], ["nav", t("naar pagina")], ...(x.entity ? [["none", t("niets")]] : [])]))}
       ${x.tap === "list" && !b ? html`
         ${row(t("Titel"), inp(x, "listTitle", t("bv. Rolluiken")), t("de naam in deze lijst en de kop van de popup"))}
@@ -175,7 +183,7 @@ export function pillEditor(p, pop, key, d, upd) {
     <div class="pillpv">${renderPills(p, key, h, { list, preview: true })}</div>
     <ul class="plist" data-drag>${list.map(x => html`<li data-k=${x.id} class=${classMap({ off: !!x.hidden, drag: pop.drag === x.id, open: open === x })}>
         <span class="grip" @pointerdown=${ev => drag(ev, x.id)}><ha-icon icon="mdi:drag"></ha-icon></span>
-        <div class="pt" @click=${() => p.openPopup({ ...pop, pill: open === x ? undefined : x.id, pillVis: undefined, draft: d })}>${anyIco(x.icon || (BUILTIN_PILLS[x.id]?.icon) || "mdi:information-outline")}<div>${title(x)}<small>${sub(x)}</small></div></div>
+        <div class="pt" style=${HEX6.test(x.color || "") ? `--pc:${x.color}` : ""} @click=${() => p.openPopup({ ...pop, pill: open === x ? undefined : x.id, pillVis: undefined, draft: d })}>${anyIco(x.icon || (BUILTIN_PILLS[x.id]?.icon) || "mdi:information-outline")}<div>${title(x)}<small>${sub(x)}</small></div></div>
         <span class="btns"><button title=${x.hidden ? t("Tonen") : t("Verbergen")} @click=${() => patch(x.id, { hidden: x.hidden ? undefined : true })}><ha-icon icon=${x.hidden ? "mdi:eye-off-outline" : "mdi:eye-outline"}></ha-icon></button>
           <button title=${t("Bewerken")} @click=${() => p.openPopup({ ...pop, pill: open === x ? undefined : x.id, pillVis: undefined, draft: d })}><ha-icon icon="mdi:pencil-outline"></ha-icon></button></span>
       </li>${open === x ? editor(x) : nothing}`)}
