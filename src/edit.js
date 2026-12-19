@@ -7,6 +7,7 @@ import { html, nothing } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { t, locale } from "./i18n.js";
 import { isAdmin, profilesOn } from "./profiles.js";
+import { locked } from "./lock.js";
 import { domain, num, unavailable, icon, labelClick, rectOf } from "./util.js";
 import { cardFor, homeCards, findCard, anyIco, cardCfg, actionCard, showsByItself } from "./cards.js";
 import { GRAPH_HOURS } from "./graph.js";
@@ -15,7 +16,7 @@ import { iconInput } from "./iconpicker.js";
 import { options, entityIds, numericIds, serviceNames } from "./lists.js";
 import { inSide, peek, commitAdd } from "./addpanel.js";
 
-export const canEdit = p => !!p.hass?.user?.is_admin;
+export const canEdit = p => !!p.hass?.user?.is_admin && !locked(p);
 /** entity domains that have a card */
 export const ADD_DOMAINS = ["light", "switch", "input_boolean", "fan", "lock", "cover", "climate", "media_player", "vacuum", "humidifier", "camera", "binary_sensor", "sensor"];
 const DOM_ICON = { light: "mdi:lightbulb-outline", switch: "mdi:power-socket-eu", input_boolean: "mdi:toggle-switch-outline", media_player: "mdi:speaker", cover: "mdi:window-shutter", climate: "mdi:thermostat", fan: "mdi:fan", lock: "mdi:lock-outline", vacuum: "mdi:robot-vacuum", humidifier: "mdi:air-humidifier", camera: "mdi:cctv", binary_sensor: "mdi:radiobox-marked", sensor: "mdi:gauge" };

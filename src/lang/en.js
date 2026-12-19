@@ -2242,4 +2242,8 @@ export default {
   "Aan de slag": "Get started",
   "HaCasa Nova {v} is geïnstalleerd, maar deze browser houdt de oude versie vast. Wis de cache van de browser of de app.": "HaCasa Nova {v} is installed, but this browser holds on to the old version. Clear the cache of the browser or the app.",
   "Bijgewerkt naar HaCasa Nova {v}": "Updated to HaCasa Nova {v}",
+  "Bewerken uitschakelen": "Disable editing",
+  "Wie hier aangevinkt is, kan niets aan het dashboard veranderen: geen instellingen, geen bewerkmodus, geen kaart- of pagina-instellingen. Bedienen werkt gewoon.": "People ticked here can't change anything on the dashboard: no settings, no edit mode, no card or page settings. Using it works as always.",
+  "Gebruikers laden…": "Loading users…",
+  "dit ben jij; jezelf kun je niet uitsluiten": "that's you; you can't lock yourself out",
 };

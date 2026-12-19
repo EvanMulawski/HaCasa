@@ -7,6 +7,7 @@ import { t } from "./i18n.js";
 import { isOn, unavailable } from "./util.js";
 import { ico, uico, anyIco, condHiddenBy, pressDir } from "./cards.js";
 import { dragRows } from "./drag.js";
+import { locked } from "./lock.js";
 import { condFields } from "./settings.js";
 import { iconInput } from "./iconpicker.js";
 import { options, entityIds, numericIds, serviceNames } from "./lists.js";
@@ -86,7 +87,7 @@ export function renderPills(p, key, h, { list, preview = false } = {}) {
     const r = resolve(p, key, x, h, preview); if (!r) continue;
     out.push({ ...r, cond: cond || r.cond, id: x.id });
   }
-  const admin = !!p.hass?.user?.is_admin, editing = admin && p.editing?.(key);   // the + to add a pill only shows while the page is in edit mode
+  const admin = !!p.hass?.user?.is_admin && !locked(p), editing = admin && p.editing?.(key);   // the + to add a pill only shows while the page is in edit mode
   if (!out.length && (preview || !editing)) return preview ? html`<div class="pills"><span class="none">${t("Geen pillen zichtbaar")}</span></div>` : nothing;
   if (preview) return html`<div class="pills">${out.map(x => html`<button class=${classMap({ on: !!x.on, cond: !!x.cond, tap: !!x.tap })} @click=${ev => ev.stopPropagation()}>${x.icon}<span>${x.text}</span></button>`)}</div>`;
   // admins edit a pill right here: hold it, or tap it while the page is in edit mode (popup "pilledit" in popups.js)

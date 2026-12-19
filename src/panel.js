@@ -23,6 +23,7 @@ import { activeFirst } from "./active.js";
 import { dynPage, usualOrder, logUse, roomLabel, followTick, forgotItems } from "./dynamic.js";
 import { lightCard, switchCard, mediaCard, coverCard, climateCard, sensorCard, stripCard, fanCard, lockCard, vacuumCard, humidifierCard, roomScenesCard, roomCameraCard, applianceCard, templateCard, homeCards, condText, condIcon, condSvg, wasteSentence, ico, wxExpect, groupCard, condHidden, valueCard, addedCard, templateInstances, templateInstance } from "./cards.js";
 import { editStrip, editBar, editTools, canEdit, movedOrder } from "./edit.js";
+import { locked, editPopup } from "./lock.js";
 import { renderPopup, moreItems, commitPage } from "./popups.js";
 import { inSide, isAdd, openAdd, addOpen, addTrial, fullPop, toSide, fitEdit } from "./addpanel.js";
 import { noteError } from "./errlog.js";
@@ -350,7 +351,7 @@ class HacasaNova extends LitElement {
       watchTriggers(this); saverWatch(this); keepFresh(this);
       if (!viewing() && this.userConfig?.setupDone && !this.userConfig.kept30 && !this._keepRan && this.hass.areas && Object.keys(this.hass.states).length) { this._keepRan = true; this.migrateKeep(); }
       if (!this._wizardShown && this.userConfig !== undefined && !this.userConfig?.setupDone && !this.cardConfig) { this._wizardShown = true; this.popup = { type: "wizard", step: 0 }; }
-      if (!this._hinted && !viewing() && this.userConfig !== undefined && this.userConfig?.setupDone && !this.userConfig?.hintSeen) { this._hinted = true; this.showToast(t("Tik op een kaart om te schakelen, houd vast voor details. Via ⋯ in de popup stel je dit per kaart in."), 9000, "info"); this.saveUser({ hintSeen: true }); }
+      if (!this._hinted && !viewing() && !locked(this) && this.userConfig !== undefined && this.userConfig?.setupDone && !this.userConfig?.hintSeen) { this._hinted = true; this.showToast(t("Tik op een kaart om te schakelen, houd vast voor details. Via ⋯ in de popup stel je dit per kaart in."), 9000, "info"); this.saveUser({ hintSeen: true }); }
       this.loadBirthdays();
       // wait for the saved settings: before they arrive home.calendars is the fallback, every calendar in HA (#269)
       if (this.userConfig !== undefined) {
@@ -364,7 +365,7 @@ class HacasaNova extends LitElement {
     // /-/<page> is always a page; a bare /<name> is a room when one has that address, otherwise an old page address (#147)
     const roomAt = s => s && this.rooms.find(r => r.slug === s || r.id === s);
     const pg = segs[0] === "-" ? pageKey(segs[1]) : roomAt(segs[0]) ? null : pageKey(segs[0]);
-    this.settings = pg === "instellingen";
+    this.settings = pg === "instellingen" && !locked(this);   // editing switched off for this person (lock.js): the settings open the start page instead
     this.page = PAGES[pg] ? pg : null;
     // a draft made before the user settings arrived (settings opened by reload) is rebuilt once they do, so Save never writes defaults over them
     if (this.settings && (!this.draft || (this._draftEarly && this.userConfig !== undefined))) { if (this._studioLive) { this._studioLive = false; this.config = this._saved.config; this.userConfig = this._saved.user; } this.draft = JSON.parse(JSON.stringify(this.rawConfig)); this._draftEarly = this.userConfig === undefined; this.sundo = []; }
@@ -453,6 +454,7 @@ class HacasaNova extends LitElement {
   /** what is left after closing the popup: a photo picked during the setup goes back to the setup */
   popupBack() { const b = this.popup?.type === "photopick" ? this.popup.back : null; return b?.type === "wizard" ? b : null; }
   openPopup(pop) {
+    if (locked(this) && editPopup(pop)) return;   // editing switched off for this person (lock.js)
     if (isAdd(pop) && inSide(this)) { openAdd(this, pop); return; }   // the studio: adding a card happens in the side panel, the card shows on the page next to it (addpanel.js)
     if (pop?.type === "page" && this.settings && studioOn(this)) {   // the studio: page settings sit in the side panel, every change goes live into the draft
       const was = this.spage; this.spage = pop; this.sadd = null; this.popup = null; this.sopen = true; this.sq = ""; this.pvPage = pop.key;   // and the preview shows that page
@@ -498,7 +500,7 @@ class HacasaNova extends LitElement {
   /** open Home Assistant's own more-info dialog for an entity */
   moreInfo(entityId) { this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId } })); }
   async saveCardSettings(id, cfg) {
-    if (this.notLoaded()) return;
+    if (this.notLoaded() || locked(this)) return;
     const cards = { ...(this.userConfig?.cards || {}) };
     if (cfg && Object.keys(cfg).some(k => cfg[k] !== undefined)) cards[id] = cfg; else delete cards[id];
     await this.saveUser({ cards }); this.popup = null;   // through saveUser: in the studio it waits for Done
@@ -508,7 +510,7 @@ class HacasaNova extends LitElement {
   /** merge a patch into the per-user settings and save it */
   /** panel-wide settings changed outside the settings page (a card's or a page's settings): stored, and copied into an
    *  open settings draft too, or saving that draft would put the old values back */
-  async saveGlobal(g) { if (this.notLoaded()) return; await this.saveUser(applyGlobal(this.userConfig, g)); if (this.draft) this.draft = applyGlobal(this.draft, g); }
+  async saveGlobal(g) { if (this.notLoaded() || locked(this)) return; await this.saveUser(applyGlobal(this.userConfig, g)); if (this.draft) this.draft = applyGlobal(this.draft, g); }
   async saveUser(patch) { if (this.notLoaded()) return;
     if (this._studioLive) { const u = { ...(this.userConfig || {}), ...patch }; this.sundo = [...(this.sundo || []), this.draft].slice(-60); this.userConfig = u; this.draft = this.config = mergeConfig(DEFAULT_CONFIG, this.cardConfig, u); this.subscribeTemplates(); return; }   // studio: saved with Done
     this.userConfig = { ...(this.userConfig || {}), ...patch }; await saveUserConfig(this.hass, this.userConfig); this.applyConfig();
@@ -523,11 +525,13 @@ class HacasaNova extends LitElement {
     this.popup = tips ? { type: "wizard", done: true } : null; if (d && !tips) this.showToast(t("Het panel is ingesteld"), 3000, "ok");
   }
   async savePreset(r, pr) {
+    if (locked(this)) return;
     const all = { ...(this.userConfig?.presets || {}) }, list = all[r.id] || [];
     all[r.id] = list.some(x => x.id === pr.id) ? list.map(x => x.id === pr.id ? pr : x) : [...list, pr];
     await this.saveUser({ presets: all }); this.popup = { type: "presets", roomId: r.id };
   }
   async deletePreset(r, id) {
+    if (locked(this)) return;
     const all = { ...(this.userConfig?.presets || {}) }; all[r.id] = (all[r.id] || []).filter(x => x.id !== id); if (!all[r.id].length) delete all[r.id];
     await this.saveUser({ presets: all }); this.popup = { type: "presets", roomId: r.id, manage: true };
   }
@@ -653,6 +657,7 @@ class HacasaNova extends LitElement {
   pageCards(key, down) { return key === "home" ? homeCards(this, this.home) : this.roomCards(this.rooms.find(r => r.id === key), false, down); }
   /** bg: the background is saved along (the page settings), or everything is reset: the start page's photo from the wizard then moves into its page settings */
   async savePage(key, cfg, bg = !cfg) {
+    if (locked(this)) return;
     const pages = { ...(this.userConfig?.pages || {}) };
     if (cfg && (cfg.headerSensors !== undefined || Object.keys(cfg).some(k => cfg[k] !== undefined && !(Array.isArray(cfg[k]) && !cfg[k].length) && !(typeof cfg[k] === "object" && !Array.isArray(cfg[k]) && cfg[k] && !Object.keys(cfg[k]).length)))) pages[key] = cfg; else delete pages[key];
     await this.saveUser({ pages, ...(bg && key === "home" && homeOwn(this.rawConfig) ? { homeImage: HOME_PHOTO } : {}) }); if (this.draft) this.draft = { ...this.draft, pages: this.rawConfig.pages }; this.popup = null;
@@ -1314,10 +1319,10 @@ class HacasaNova extends LitElement {
   }
 
   /** a popup whose entity vanished mid-render (fast switching, a removed entity) closes instead of breaking the whole panel (#153) */
-  safePopup() { try { return renderPopup(this, this.popup); } catch (e) { console.warn("[hacasa-nova] popup closed after a render error", this.popup?.type, e); noteError("popup " + this.popup?.type, e); setTimeout(() => { this.popup = null; }, 0); return nothing; } }
+  safePopup() { if (locked(this) && editPopup(this.popup)) return nothing; try { return renderPopup(this, this.popup); } catch (e) { console.warn("[hacasa-nova] popup closed after a render error", this.popup?.type, e); noteError("popup " + this.popup?.type, e); setTimeout(() => { this.popup = null; }, 0); return nothing; } }
 
   /* ---------- edit mode: edit.js renders the strip and the bar, these hold the state and save ---------- */
-  startEdit(key) { if (studioOn(this) && !this.preview) { this.popup = null; this.drawer = false; this.searchOpen = false; this._phEdit = isPhone(); this.sopen = false; this.goPath("__settings__"); return; }   // a phone: the page itself with a bar under it, the settings as a popup (studio.js). Elsewhere the studio: settings next to this page, in edit mode
+  startEdit(key) { if (locked(this)) return; if (studioOn(this) && !this.preview) { this.popup = null; this.drawer = false; this.searchOpen = false; this._phEdit = isPhone(); this.sopen = false; this.goPath("__settings__"); return; }   // a phone: the page itself with a bar under it, the settings as a popup (studio.js). Elsewhere the studio: settings next to this page, in edit mode
     this.edit = true; this.editKey = key; this.editOrder = null; this.editDrag = null; this.popup = null; this.drawer = false; this.searchOpen = false; }
   stopEdit() { this.edit = false; this.editOrder = null; this.editDrag = null; }
   editing(key) { return !!this.edit && this.editKey === key && !this.settings; }
@@ -1330,6 +1335,7 @@ class HacasaNova extends LitElement {
   }
   /** the card settings of a card by its page key (entity id, or device:<id> for appliances and power strips) */
   openCardForm(key) {   // key: or the popup of the card itself
+    if (locked(this)) return;
     if (this.sadd && !this.sadd.editing && inSide(this)) { if (addTrial(this)?.key !== key) this.showToast(t("Voeg eerst de nieuwe kaart toe, of annuleer"), 3000, "info"); return; }   // the card being added has its settings open already
     const own = typeof key === "string" && key.startsWith(ACTION_CARD_PREFIX);   // an action card has an editor of its own
     if (!own && !this.settings && !this.preview && studioOn(this) && !isPhone()) { this._cardNext = key; this.goPath("__settings__"); return; }   // from a card's own popup: the settings open with this card in the side panel (cardNext)

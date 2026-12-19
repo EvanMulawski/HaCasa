@@ -2063,4 +2063,8 @@ export default {
   "plak het rapport in het veld Diagnostics; er wordt niets vanzelf verstuurd": "将报告粘贴到 Diagnostics 字段；不会自动发送任何内容",
   "{n} camera": "{n} 个摄像头",
   "{n} camera's": "{n} 个摄像头",
+  "Bewerken uitschakelen": "禁用编辑",
+  "Wie hier aangevinkt is, kan niets aan het dashboard veranderen: geen instellingen, geen bewerkmodus, geen kaart- of pagina-instellingen. Bedienen werkt gewoon.": "此处勾选的人无法更改仪表板：没有设置、没有编辑模式、没有卡片或页面设置。正常使用不受影响。",
+  "Gebruikers laden…": "正在加载用户…",
+  "dit ben jij; jezelf kun je niet uitsluiten": "这是你；你不能锁定自己",
 };

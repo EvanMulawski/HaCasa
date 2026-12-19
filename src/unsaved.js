@@ -73,6 +73,7 @@ function whereOf(path) {
   if (a === "cards") return { tab: "cards", grp: "Gewijzigde kaarten" };
   if (a === "wxStyle" || a === "wxBack" || a === "wxSky" || a === "wxIcon") return { tab: "cards", grp: "Kaarten van het paneel" };
   if (a === "templates") return { tab: "cards", grp: "Templatekaarten" };
+  if (a === "noEdit") return { tab: "about", grp: "Bewerken uitschakelen" };
   if (a === "groups" || a === "graphs") return { tab: "cards" };
   return { tab: "look" };
 }

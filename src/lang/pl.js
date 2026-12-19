@@ -1263,4 +1263,8 @@ export default {
   "plak het rapport in het veld Diagnostics; er wordt niets vanzelf verstuurd": "wklej raport w pole Diagnostics; nic nie jest wysyłane samo",
   "{n} camera": "Kamery: {n}",
   "{n} camera's": "Kamery: {n}",
+  "Bewerken uitschakelen": "Wyłącz edytowanie",
+  "Wie hier aangevinkt is, kan niets aan het dashboard veranderen: geen instellingen, geen bewerkmodus, geen kaart- of pagina-instellingen. Bedienen werkt gewoon.": "Zaznaczone tu osoby nie mogą niczego zmienić w panelu: bez ustawień, trybu edycji ani ustawień kart i stron. Korzystanie działa jak zawsze.",
+  "Gebruikers laden…": "Wczytywanie użytkowników…",
+  "dit ben jij; jezelf kun je niet uitsluiten": "to ty; nie możesz zablokować samego siebie",
 };
