@@ -12,7 +12,7 @@ import { triggerCandidates } from "./features.js";
 import { numericIds, options } from "./lists.js";
 import { cardCfg } from "./cards.js";
 import { iconStyle } from "./sky.js";
-import { WIDGETS, listOf, idOf, inFront, widgetReady, widgetTime, showWidget, leaveWays } from "./widgets.js";
+import { WIDGETS, listOf, idOf, inFront, widgetReady, widgetTime, showWidget, leaveWays, CYCLE_MIN } from "./widgets.js";
 
 const MAX = 6;
 const row = (label, control, sub) => html`<div class="f"><span>${label}${sub ? html`<small>${sub}</small>` : nothing}</span>${control}</div>`;
@@ -88,7 +88,7 @@ export function widgetTab(p, key, d, upd, side) {
   if (ui.add) return html`<div class="ptab wst"><button class="wstback" @click=${() => look({ add: false })}><ha-icon icon="mdi:arrow-left"></ha-icon>${t("Terug")}</button>
     <div class="wstgrid">${Object.entries(WIDGETS).filter(([k, x]) => x.many || !list.some(w => w.k === k)).map(([k, x]) => html`<button @click=${() => add(k)}><ha-icon icon=${x.icon}></ha-icon><span><b>${x.name()}</b><small>${x.sub()}</small></span></button>`)}</div></div>`;
   const able = list.filter(w => widgetReady(p, w, r)), now = widgetTime(p, key), front = able.length ? inFront(p, key, able, r, now) : null, nm = w => w.k === "sensor" && (w.name || p.hass.states[w.entity]?.attributes.friendly_name) || WIDGETS[w.k].name();
-  const says = (w, i) => !widgetReady(p, w, r) ? WIDGETS[w.k].need?.() || t("nog niets te tonen") : i === 0 ? t("als er niets bijzonders is") : cfg.auto && w.auto !== false && WIDGETS[w.k].when ? WIDGETS[w.k].when(p, w) : t("alleen door te vegen");
+  const says = (w, i) => !widgetReady(p, w, r) ? WIDGETS[w.k].need?.() || t("nog niets te tonen") : cfg.auto && w.auto !== false && WIDGETS[w.k].when && i ? WIDGETS[w.k].when(p, w) : cfg.cycle && list.length > 1 ? t("om de beurt") : i === 0 ? t("als er niets bijzonders is") : t("alleen door te vegen");
   const tr = p._wdTry?.page === key ? p._wdTry.time : null, tm = tr ?? new Date().getHours() * 60 + new Date().getMinutes(), tryAt = v => { p._wdTry = v == null ? null : { page: key, time: v }; showWidget(p, key, null); };
   return html`<div class="ptab wst">
     <datalist id="wst-num">${options(numericIds(p.hass))}</datalist>
@@ -107,6 +107,8 @@ export function widgetTab(p, key, d, upd, side) {
             ${tr != null ? html`<button class="svlive" @click=${() => tryAt(null)}>${t("Terug naar nu")}</button>` : nothing}</div>`, t("alleen in het voorbeeld; je apparaten en sensoren staan zoals nu")) : nothing}
           ${row(t("Vanzelf op"), html`<div class="chips"><button class=${!where.length ? "on" : ""} @click=${() => set({ where: undefined })}>${t("Overal")}</button>${KINDS().map(k => html`<button class=${where.includes(k.v) ? "on" : ""} @click=${() => { const l = toggleIn(where, k.v); set({ where: l.length ? l : undefined }); }}>${k.l}</button>`)}
             ${named.map(([id, n]) => html`<button class=${where.includes(id) ? "on" : ""} @click=${() => { const l = toggleIn(where, id); set({ where: l.length ? l : undefined }); }}>${n}${id === me.id ? html`<small style="opacity:.6"> · ${t("dit apparaat")}</small>` : nothing}</button>`)}</div>`, t("op andere apparaten veeg je zelf"))}` : nothing}` : nothing}
+      ${list.length > 1 ? html`${field(t("Om de beurt"), check(!!cfg.cycle, v => { showWidget(p, key, null); set({ cycle: v ? 10 : undefined }); }), t("de widgets wisselen elkaar vanzelf af; vegen pauzeert dat tien minuten"))}
+        ${cfg.cycle ? field(t("Wissel elke"), html`<input type="number" min=${CYCLE_MIN} step="1" inputmode="numeric" .value=${String(cfg.cycle)} @change=${e => { const v = Math.round(num(e.target.value) || 0); e.target.value = String(v >= CYCLE_MIN ? v : cfg.cycle); if (v >= CYCLE_MIN) { showWidget(p, key, null); set({ cycle: v }); } }}>`, cfg.auto ? t("seconden; een widget die vanzelf naar voren komt, blijft zolang het moment duurt") : t("seconden")) : nothing}` : nothing}
       ${list.length ? field(t("Ook op telefoons"), check(isHome ? !!d.wxMobile : cfg.phone !== false, v => isHome ? upd({ wxMobile: v || undefined }) : set({ phone: v ? undefined : false })), t("een compacte regel onder de knoppen")) : nothing}
     </div></div>`;
 }

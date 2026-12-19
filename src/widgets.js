@@ -2,7 +2,9 @@
 // (pages[key].widgets.list, settings: widget-settings.js): one widget just stands there, with more of them you swipe or
 // tap the dots. With `auto` on, a widget comes forward by itself at a logical moment: who leaves in ten minutes sees how
 // long they have, at night you see what is still on. What you swipe to yourself wins for ten minutes.
-//   pages[key].widgets = { list: [{ k, id?, …options }], auto, where: ["phone" | "tablet" | "computer" | <device id>], phone }
+// With `cycle` (seconds) set, the widgets take turns at that pace whenever no moment holds the spot; a swipe or a tap on a
+// dot pauses that for ten minutes, after which the turns go on from the widget you chose.
+//   pages[key].widgets = { list: [{ k, id?, …options }], auto, cycle, where: ["phone" | "tablet" | "computer" | <device id>], phone }
 // No list: the home page shows the weather, as it always did, and a room nothing.
 //
 // A widget is { icon, name, sub, when, ready, moment?, view, … }: `view` gives the parts and block() draws them all alike:
@@ -25,7 +27,8 @@ import { HOLIDAYS, holidayName, holidayNext, holidayOn } from "./fest.js";
 import { pollenSources, pollenCards } from "./pollen.js";
 import { wasteOut } from "./waste-card.js";
 
-const MIN = 60000, DAY = 864e5, HOLD = 10 * MIN, CALM = MIN;
+const MIN = 60000, DAY = 864e5, HOLD = 10 * MIN, CALM = MIN, MIN_CYCLE = 3;   // MIN_CYCLE: the shortest turn, in seconds
+export const CYCLE_MIN = MIN_CYCLE;
 const clock = d => d.toLocaleTimeString(locale(), timeOpts());
 /** a time as the big figure: 8:21, or 8:21 with a small AM */
 const clockFig = d => { const m = clock(d).match(/^([\d:.]+)\s*(.*)$/); return m ? [m[1].replace(/^0(\d[:.])/, "$1"), m[2]] : [clock(d), ""]; };
@@ -338,16 +341,25 @@ export function widgetTime(p, key) { const s = main(p), o = s._wdTry; if (!o || 
 /** changes when the preview has to be drawn again (studio.js) */
 export const widgetKey = p => [p._wdTry?.page, p._wdTry?.time, p._wdRev].join("|");
 /** show this widget now; by: "set" for a tap in the settings, which is forgotten when they close */
-export function showWidget(p, key, id, by) { const s = main(p); (s._wd ||= {})[key] = id ? { id, at: Date.now(), by } : null; s._wdRev = (s._wdRev || 0) + 1; s.requestUpdate(); if (s !== p) p.requestUpdate(); }
+export function showWidget(p, key, id, by) { const s = main(p); (s._wd ||= {})[key] = id ? { id, at: Date.now(), by } : null; if (!id && s._wdCyc) delete s._wdCyc[key]; s._wdRev = (s._wdRev || 0) + 1; s.requestUpdate(); if (s !== p) p.requestUpdate(); }
 
 const ready = (p, w, r) => { try { return !!WIDGETS[w.k].ready(p, w, r); } catch (e) { console.warn("[hacasa-nova] widget " + w.k, e); noteError("widget " + w.k, e); return false; } };
 export const widgetReady = ready;
 export function momentOf(p, w, r, now) { if (w.auto === false) return null; try { return WIDGETS[w.k].moment?.(p, w, r, now) || null; } catch { return null; } }
-/** { w: the widget in front, why: the reason it came by itself, hand: swiped to, auto: is it on here } */
+/** the pace of the turns in ms, or 0: off, while the page is edited, and in the settings (a tap there shows one widget) */
+export const cycleOf = (p, key, cfg = widgetsOf(p, key)) => { const sec = num(cfg.cycle); return sec > 0 && !main(p).settings && !p.editing?.(key) ? Math.max(MIN_CYCLE, sec) * 1000 : 0; };
+/** the widget whose turn it is: counted from the start, or from the one picked by hand once its ten minutes are over */
+function turn(p, key, list, ms, o) {
+  const s = main(p), now = Date.now(), from = o ? list.findIndex(w => idOf(w) === o.id) : -1;
+  const base = from >= 0 ? { i: from, at: o.at + HOLD } : ((s._wdCyc ||= {})[key] ||= { i: 0, at: now });
+  const i = (base.i + Math.floor(Math.max(0, now - base.at) / ms)) % list.length;
+  return { w: list[i], next: ms - Math.max(0, now - base.at) % ms };
+}
+/** { w: the widget in front, why: the reason it came by itself, hand: swiped to, auto: is it on here, cycle: do they take turns, next: ms to the next turn } */
 export function inFront(p, key, list, r, now = widgetTime(p, key)) {
-  const cfg = widgetsOf(p, key), s = main(p), auto = !!cfg.auto && onDevice(p, cfg.where), o = s._wd?.[key], trying = !!s._wdTry && s.settings;
-  const hand = o && !(o.by === "set" && !s.settings) && (!auto || Date.now() - o.at < HOLD) ? list.find(w => idOf(w) === o.id) : null;
-  if (hand) return { w: hand, hand: true, auto };
+  const cfg = widgetsOf(p, key), s = main(p), auto = !!cfg.auto && onDevice(p, cfg.where), o = s._wd?.[key], trying = !!s._wdTry && s.settings, ms = list.length > 1 ? cycleOf(p, key, cfg) : 0, cycle = !!ms;
+  const hand = o && !(o.by === "set" && !s.settings) && (!auto && !cycle || Date.now() - o.at < HOLD) ? list.find(w => idOf(w) === o.id) : null;
+  if (hand) return { w: hand, hand: true, auto, cycle, next: cycle ? o.at + HOLD - Date.now() : 0 };
   if (auto) {
     let best = null; for (const w of list) { const m = momentOf(p, w, r, now); if (m && (!best || m.w > best.m.w)) best = { w, m }; }
     // a moment that just passed stays for a minute, so a value around a limit doesn't make the spot flip back and forth
@@ -355,6 +367,7 @@ export function inFront(p, key, list, r, now = widgetTime(p, key)) {
     if (h && (!best || idOf(best.w) !== held.id)) return { w: h, why: held.m.why, auto };
     if (best) { if (!trying) p._wdHeld[key] = { id: idOf(best.w), m: best.m, at: Date.now() }; return { w: best.w, why: best.m.why, auto }; }
   }
+  if (cycle) { const tn = turn(p, key, list, ms, o && !(o.by === "set" && !s.settings) ? o : null); return { w: tn.w, auto, cycle, next: tn.next }; }
   return { w: list[0], auto };
 }
 
@@ -402,9 +415,10 @@ export function widgetSpot(p, key, r = null) {
   if (list.length === 1 && list[0].k === "weather" && ready(p, list[0], r)) return p.renderWx(p.home.weather, onPhone, list[0].hours !== false, list[0].icons);   // only the weather: the block as it always was
   if (list.length === 1) return html`<div class="wdg">${draw(list[0], true)}</div>`;
   const f = inFront(p, key, list, r, now), i = list.indexOf(f.w);
+  if (f.cycle && f.next > 0) { const tm = p._wdCycT ||= {}; clearTimeout(tm[key]); tm[key] = setTimeout(() => { delete tm[key]; if (p.isConnected) p.requestUpdate(); }, f.next + 50); }   // draw again when the next one has its turn
   return html`<div class="wdg many" role="group" aria-roledescription="carousel" aria-label=${t("Widgets")}>
     <div class="wdv" @pointerdown=${ev => swipe(p, key, list, i, ev)} @click=${{ capture: true, handleEvent: ev => { if (Date.now() - (ev.currentTarget.__swiped || 0) < 400) { ev.stopPropagation(); ev.preventDefault(); } } }}><div class="wdt" style="--i:${i}">${list.map((w, n) => html`<div class="wds" ?inert=${n !== i} aria-hidden=${n === i ? "false" : "true"}>${draw(w, n === i)}</div>`)}</div></div>
-    <div class="wdn"><div class="why">${f.hand && f.auto ? html`<button @click=${ev => { ev.stopPropagation(); showWidget(p, key, null); }}><ha-icon icon="mdi:auto-fix"></ha-icon>${t("Terug naar automatisch")}</button>` : f.why ? html`<span><ha-icon icon="mdi:auto-fix"></ha-icon>${f.why}</span>` : nothing}</div>
+    <div class="wdn"><div class="why">${f.hand && (f.auto || f.cycle) ? html`<button @click=${ev => { ev.stopPropagation(); showWidget(p, key, null); }}><ha-icon icon="mdi:auto-fix"></ha-icon>${t("Terug naar automatisch")}</button>` : f.why ? html`<span><ha-icon icon="mdi:auto-fix"></ha-icon>${f.why}</span>` : nothing}</div>
       <div class="dots">${list.map((w, n) => html`<button class=${classMap({ on: n === i })} title=${WIDGETS[w.k].name()} aria-label=${WIDGETS[w.k].name()} aria-current=${n === i ? "true" : "false"} @click=${ev => { ev.stopPropagation(); showWidget(p, key, idOf(w)); }}><i></i></button>`)}</div></div></div>`;
 }
 
