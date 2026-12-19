@@ -937,4 +937,10 @@ export default {
   "plak het rapport in het veld Diagnostics; er wordt niets vanzelf verstuurd": "pega el informe en el campo Diagnostics; no se envía nada por sí solo",
   "{n} camera": "{n} cámara",
   "{n} camera's": "{n} cámaras",
+  "Dimmen": "Atenuación",
+  "helderheid op de kaart en in de details; uit = alleen aan en uit": "brillo en la tarjeta y en los detalles; desactivado = solo encender y apagar",
+  "Positie kiezen": "Elegir posición",
+  "schuifregelaar en positie in de details; uit = alleen open, stop en dicht, bijv. voor een garagedeur": "control deslizante y posición en los detalles; desactivado = solo abrir, parar y cerrar, p. ej. para una puerta de garaje",
+  "dimmen uit": "atenuación desactivada",
+  "positie kiezen uit": "elegir posición desactivado",
 };

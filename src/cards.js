@@ -178,7 +178,8 @@ function lightTint(s) {
 const TONES = [["#ffb46e", 2700, "warm wit"], ["#fff2e0", 4000, "neutraal wit"], ["#cfe3ff", 5500, "koel wit"]];   // literal: light colour presets (content)
 const DEFAULT_COLORS = ["#ffb46e", "#f27a5c", "#7fb6ff", "#9fcf8a"];   // literal: light colour presets (content)
 const hex2rgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h.trim()); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : null; };
-export const lightCaps = s => { const m = s?.attributes?.supported_color_modes || []; return { rgb: m.some(x => ["hs", "rgb", "xy", "rgbw", "rgbww"].includes(x)), ct: m.includes("color_temp"), dim: m.some(x => x !== "onoff") }; };
+/** what a light can do; with its card settings, dimming is off when the card says so (cfg.noDim: switch only, e.g. a lamp on a smart plug that dims badly) */
+export const lightCaps = (s, cfg) => { const m = s?.attributes?.supported_color_modes || []; return { rgb: m.some(x => ["hs", "rgb", "xy", "rgbw", "rgbww"].includes(x)), ct: m.includes("color_temp"), dim: m.some(x => x !== "onoff") && !cfg?.noDim }; };
 /** 24 hourly bars (or a text line) from the entity's on/off history; loads on first use */
 export function todayBottom(p, id, cfg) {
   const h = p.lightHist?.[id]; if (!h) { p.loadLightHist(id); return html`<div class="lbl"><span>…</span></div>`; }
@@ -196,7 +197,7 @@ export function batteryCorner(p, e) {
 }
 export const batteryOf = (p, e) => e?.reg?.device_id ? p.rooms.flatMap(r => r.ents.battery).find(x => x.reg?.device_id === e.reg.device_id) || null : null;
 function lightBottom(p, e, s, on, pct) {
-  const cfg = cardCfg(p, e.id), caps = lightCaps(s), mode = cfg.bottom || (caps.dim ? "steps" : "none");
+  const cfg = cardCfg(p, e.id), caps = lightCaps(s, cfg), mode = cfg.bottom || (caps.dim ? "steps" : "none");
   if (mode === "today") return todayBottom(p, e.id, cfg);
   return lightLane(mode, caps, cfg, lightState(s), data => p.call("light", "turn_on", { entity_id: e.id, ...data }));
 }
@@ -233,7 +234,7 @@ function lightIcon(s) {
 export function lightCard(p, e) {
   const s = e.state, on = isOn(s), un = unavailable(s);
   const pct = on ? Math.round((s.attributes.brightness || 255) / 2.55) : 0;
-  const dim = s?.attributes?.supported_color_modes?.some(m => m !== "onoff");
+  const dim = lightCaps(s, cardCfg(p, e.id)).dim;
   const tint = on && !cardCfg(p, e.id).noColor ? lightTint(s) : null;
   return html`<div class=${classMap({ card: true, light: true, vs: !!dim, on, unavailable: un, tinted: !!tint, acts: hasActs(p, e.id), ...infoCls(cardCfg(p, e.id)) })} style=${tint ? `--bulb:${tint.bulb}` : ""}
       ${pressDir(p, toggleOrPopup(p, e.id, () => p.call("light", "toggle", { entity_id: e.id }), () => p.openPopup({ type: "light", e })))}>
@@ -336,8 +337,9 @@ export function coverCard(p, e) {
   const act = (svc) => ev => { ev.stopPropagation(); p.call("cover", svc, { entity_id: e.id }); };
   const feat = s?.attributes?.supported_features || 0, hasPos = pos != null && (feat & 4);
   // up / stop / down along the bottom (stop matters for shutters that don't report their position reliably) and, for a
-  // cover that reports its position, the slider at the edge too; per card only one of them (cfg.coverCtl "buttons" / "slider")
-  const mode = !hasPos ? "buttons" : cfg.coverCtl || "both", slider = mode !== "buttons", btns = mode !== "slider", canStop = !!(feat & 8);
+  // cover that reports its position, the slider at the edge too; per card only one of them (cfg.coverCtl "buttons" / "slider").
+  // cfg.noPosition: no position to pick at all (a garage door): buttons only, here and in the popup
+  const mode = !hasPos || cfg.noPosition ? "buttons" : cfg.coverCtl || "both", slider = mode !== "buttons", btns = mode !== "slider", canStop = !!(feat & 8);
   return html`<div class=${classMap({ card: true, cover: true, cvb: btns, vs: slider, on, unavailable: un, ...infoCls(cfg) })}
       ${pressDir(p, pressFor(p, e.id, null, () => p.openPopup({ type: "cover", e })))}>
     ${un ? ua("cover") : nothing}
@@ -857,8 +859,8 @@ const memberIco = (p, x) => uico(cardCfg(p, x.id).icon, null, memberIcon(x));
 export const groupKind = g => g.kind || ((g.members || []).length && g.members.every(id => id.startsWith("light.")) ? "light" : "plug");
 /** members as [{ id, s, on, name }] */
 export const groupMembers = (p, g) => (g.members || []).map(id => { const s = p.hass.states[id]; return s ? { id, s, on: isOn(s), name: cardCfg(p, id).name || s.attributes.friendly_name || id } : null; }).filter(Boolean);
-/** what the lights of a group can do together: a capability when any member has it */
-export const groupCaps = m => m.map(x => lightCaps(x.s)).reduce((a, c) => ({ rgb: a.rgb || c.rgb, ct: a.ct || c.ct, dim: a.dim || c.dim }), { rgb: false, ct: false, dim: false });
+/** what the lights of a group can do together: a capability when any member has it (dimming: a member whose card allows it) */
+export const groupCaps = (m, p) => m.map(x => lightCaps(x.s, p && cardCfg(p, x.id))).reduce((a, c) => ({ rgb: a.rgb || c.rgb, ct: a.ct || c.ct, dim: a.dim || c.dim }), { rgb: false, ct: false, dim: false });
 /** the state of a light group for the bottom lane: on when any is on, the average brightness of the lit members, the colour of the first lit one */
 const groupLightState = m => {
   const lit = m.filter(x => x.on).map(x => lightState(x.s));
@@ -893,7 +895,7 @@ export function groupCard(p, g0) {
   const foot = ovr(p, id, "foot");
   // bottom lane: a template, else (light groups) the light card's steps / colours aimed at every member, else the count style's track
   const lane = foot != null ? html`<div class="lbl"><span>${foot}</span></div>`
-    : kind === "light" && ids.length ? lightLane(cfg.bottom || "none", groupCaps(m), cfg, groupLightState(m), data => p.call("light", "turn_on", { entity_id: ids, ...data })) : nothing;
+    : kind === "light" && ids.length ? lightLane(cfg.bottom || "none", groupCaps(m, p), cfg, groupLightState(m), data => p.call("light", "turn_on", { entity_id: data.brightness_pct ? m.filter(x => lightCaps(x.s, cardCfg(p, x.id)).dim).map(x => x.id) : ids, ...data })) : nothing;   // a brightness step skips members that may not dim
   const names = m.filter(x => x.on).map(x => x.name).join(" · ");
   const track = style === "count" && lane === nothing ? html`<div class="lbl track"><span>${any ? names : t("Alles uit")}</span><i style="--v:${m.length ? on / m.length * 100 : 0}%"></i></div>` : nothing;
   return html`<div class=${classMap({ card: true, group: true, [style]: true, lane: lane !== nothing, on: any, acts: hasActs(p, id), ...infoCls(cfg) })} ${pressDir(p, pressFor(p, id, cfg.tap === "toggle" ? all : null, popup))}>

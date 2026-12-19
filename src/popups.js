@@ -171,7 +171,7 @@ function cardForm(p, pop) {
   const inp = (key, ph) => html`<input type="text" .value=${draft[key] || ""} placeholder=${ph} @input=${key.startsWith("tpl") ? e => live(key, e.target) : null} @change=${e => { clearTimeout(p._tplTyping); upd({ [key]: e.target.value || undefined }); }}>`;
   const PRESS = { toggle: t("schakelen"), popup: t("details openen"), more: t("Home Assistant-dialoog"), none: t("niets") };
   const tapDef = grp ? "popup" : defs.tap || (canToggle && !(appliance && pop.a.op) ? "toggle" : "popup"), holdDef = defs.hold || "popup";   // a group's tap opens its list unless told to toggle all
-  const caps = dom === "light" ? lightCaps(st) : gkind === "light" ? groupCaps(gm) : null;
+  const caps = dom === "light" ? lightCaps(st, { ...defs, ...draft }) : gkind === "light" ? groupCaps(gm, p) : null;   // a light whose dimming is off loses the brightness steps
   // bottom line: "" is the automatic choice where the card has one (climate, plug); lights fall back to steps when dimmable
   const bottomOpts = dom === "light" ? [{ v: "none", l: t("niets") }, ...(caps.dim ? [{ v: "steps", l: t("helderheid-stappen") }] : []), ...(caps.rgb || caps.ct ? [{ v: "colors", l: t("kleuren") }] : []), { v: "today", l: t("vandaag aan (uren)") }]
     : gkind === "light" && (caps.dim || caps.rgb || caps.ct) ? [{ v: "none", l: t("niets") }, ...(caps.dim ? [{ v: "steps", l: t("helderheid-stappen") }] : []), ...(caps.rgb || caps.ct ? [{ v: "colors", l: t("kleuren") }] : [])]
@@ -217,6 +217,8 @@ function cardForm(p, pop) {
   const rShow = builtin || inst ? nothing : row(t("Tonen"), html`<div class="chips">${[["hideName", t("Naam")], ...(dom === "climate" ? [] : [["hideSub", t("Ondertitel")]]), ["hideState", t("Staat in de hoek")]].map(([k, l]) => html`<button class=${!draft[k] ? "on" : ""} @click=${() => upd({ [k]: draft[k] ? undefined : true })}>${l}</button>`)}${battery ? html`<button class=${draft.showBattery ? "on" : ""} @click=${() => upd({ showBattery: draft.showBattery ? undefined : true })}>${t("Batterij")}</button>` : nothing}</div>`);
   const rShowOn = row(t("Tonen op"), seg("showOn", [{ v: "all", l: t("overal"), icon: "mdi:devices" }, { v: "phone", l: t("telefoon"), icon: "mdi:cellphone" }, { v: "desktop", l: t("tablet en computer"), icon: "mdi:monitor" }], "all"), t("telefoon = de telefoonweergave, tot 900 pixels breed"));
   const rColor = dom === "light" ? opt("noColor", t("Kleur tonen"), t("kaart kleurt mee met de lamp")) : nothing;
+  const rDim = dom === "light" && lightCaps(st).dim ? opt("noDim", t("Dimmen"), t("helderheid op de kaart en in de details; uit = alleen aan en uit")) : nothing;
+  const coverPos = dom === "cover" && (p.hass.states[id]?.attributes?.supported_features & 4);
   const rNight = p.config.situations && p.config.nightDim !== false ? row(t("’s Nachts"), seg("night", [{ v: "show", l: t("tonen"), icon: "mdi:weather-night" }, { v: "hide", l: t("verbergen"), icon: "mdi:eye-off-outline" }], nightDefault(id) ? "show" : "hide"), t("op de startpagina, als die ’s nachts gedimd is")) : nothing;
   // "More options" folds the less used ones. Changing a card: open when one of them is set, or when there is nothing else
   const extra = ["hideName", "hideSub", "hideState", "showBattery", "showOn", "night", "noColor", "tap", "hold", "confirm", "measureOnly", "tplState", "tplSub", "tplFoot", "tplVisible", "visEntity"].some(k => draft[k]) || acts.length > 0;
@@ -249,12 +251,14 @@ function cardForm(p, pop) {
         ${dom === "binary_sensor" ? row(t("Soort"), seg("kind", [{ v: "door", l: t("Deur"), icon: "mdi:door" }, { v: "window", l: t("Raam"), icon: "mdi:window-closed-variant" }, { v: "motion", l: t("Beweging"), icon: "mdi:motion-sensor" }, { v: "binary", l: t("Algemeen"), icon: "mdi:checkbox-blank-circle-outline" }], pop.kind || "binary"), side ? "" : t("bepaalt icoon en teksten; zichtbaar na opslaan")) : nothing}
         ${side ? nothing : rShow}
         ${side ? nothing : rShowOn}
+        ${rDim}
         ${bottomOpts ? row(t("Onderaan"), seg("bottom", bottomOpts, bottomDef), dom === "climate" ? t("naast de doeltemperatuur; op telefoons alleen dit") : t("wat de kaart onderaan toont")) : nothing}
         ${(dom === "light" || dom === "binary_sensor") && bottom === "today" ? row(t("Weergave"), seg("todayStyle", [{ v: "", l: t("balkjes per uur") }, { v: "text", l: t("tekst") }], "")) : nothing}
         ${(dom === "light" || gkind === "light") && bottom === "colors" && caps.rgb ? row(t("Kleuren"), html`<input type="text" .value=${(draft.colors || []).join(", ")} placeholder=${COLOR_EXAMPLE} @change=${e => { const l = e.target.value.split(",").map(x => x.trim()).filter(x => /^#[0-9a-f]{6}$/i.test(x)); upd({ colors: l.length ? l : undefined }); }}>`, t("hex-kleuren, gescheiden door komma's")) : nothing}
         ${side ? nothing : rColor}
         ${side ? nothing : rNight}
-        ${dom === "cover" && (p.hass.states[id]?.attributes?.supported_features & 4) ? row(t("Bediening"), seg("coverCtl", [{ v: "", l: t("Beide") }, { v: "buttons", l: t("Knoppen") }, { v: "slider", l: t("Schuifregelaar") }], ""), t("knoppen: omhoog, stop en omlaag onderaan; schuifregelaar: de positie aan de rand")) : nothing}
+        ${coverPos ? opt("noPosition", t("Positie kiezen"), t("schuifregelaar en positie in de details; uit = alleen open, stop en dicht, bijv. voor een garagedeur")) : nothing}
+        ${coverPos && !draft.noPosition ? row(t("Bediening"), seg("coverCtl", [{ v: "", l: t("Beide") }, { v: "buttons", l: t("Knoppen") }, { v: "slider", l: t("Schuifregelaar") }], ""), t("knoppen: omhoog, stop en omlaag onderaan; schuifregelaar: de positie aan de rand")) : nothing}
         ${dom === "media_player" ? opt("noArt", t("Albumhoes tonen"), t("als achtergrond tijdens afspelen")) : nothing}
         ${dom === "media_player" ? row(t("Gekoppelde speler"), select(p.hass, "media_player", draft.link, v => upd({ link: v || undefined }), { empty: t("automatisch"), filter: s => s.entity_id !== id }), t("titel en hoes van deze speler, bijv. de Chromecast van dezelfde tv")) : nothing}
         ${dom === "media_player" ? opt("noIdleArt", t("Achtergrond bij stilstand"), t("de animatie uit HaCasa instellingen")) : nothing}
@@ -352,7 +356,7 @@ export function renderPopup(p, pop) {
       const pct = on ? Math.round((s.attributes.brightness || 255) / 2.55) : 0;
       const kelvin = s.attributes.color_temp_kelvin, kmin = s.attributes.min_color_temp_kelvin || 2000, kmax = s.attributes.max_color_temp_kelvin || 6500;
       const modesList = s.attributes.supported_color_modes || [];
-      const dim = modesList.some(m => m !== "onoff"), ct = modesList.includes("color_temp"), color = modesList.some(m => ["hs", "rgb", "xy", "rgbw", "rgbww"].includes(m));
+      const dim = lightCaps(s, cardCfg(p, pop.e.id)).dim, ct = modesList.includes("color_temp"), color = modesList.some(m => ["hs", "rgb", "xy", "rgbw", "rgbww"].includes(m));
       const set = data => p.call("light", "turn_on", { entity_id: pop.e.id, ...data });
       const hs = s.attributes.hs_color || [0, 0], inColor = ["hs", "rgb", "xy", "rgbw", "rgbww"].includes(s.attributes.color_mode);
       const SW = [[t("Rood"), 0], [t("Oranje"), 30], [t("Geel"), 55], [t("Groen"), 120], [t("Blauw"), 225], [t("Paars"), 280], [t("Roze"), 330]];
@@ -364,7 +368,7 @@ export function renderPopup(p, pop) {
           ${range(t("Verzadiging"), Math.round(hs[1] || 0), v => set({ hs_color: [hs[0], v] }))}` : nothing}
         ${ct ? html`<div class="prow"><span>${t("Kleurtemperatuur")}</span><b>${kelvin ? kelvin + " K" : "–"}</b><input type="range" class="ct" min=${kmin} max=${kmax} .value=${String(kelvin || kmin)} @change=${e => set({ color_temp_kelvin: +e.target.value })}></div>` : nothing}
         ${ct ? modes([{ label: t("Warm"), on: !inColor && kelvin && kelvin < 3200, go: () => set({ color_temp_kelvin: Math.max(kmin, 2700) }) }, { label: t("Neutraal"), on: !inColor && kelvin >= 3200 && kelvin < 4800, go: () => set({ color_temp_kelvin: 4000 }) }, { label: t("Koel"), on: !inColor && kelvin >= 4800, go: () => set({ color_temp_kelvin: Math.min(kmax, 5500) }) }], "n3") : nothing}
-        <ul>${li("mdi:history", on ? t("Aan sinds") : t("Uit sinds"), relTime(s.last_changed))}${s.attributes.brightness ? li("mdi:brightness-6", t("Helderheid"), `${pct}%`) : nothing}</ul>`);
+        <ul>${li("mdi:history", on ? t("Aan sinds") : t("Uit sinds"), relTime(s.last_changed))}${dim && s.attributes.brightness ? li("mdi:brightness-6", t("Helderheid"), `${pct}%`) : nothing}</ul>`);
     }
     case "strip": {
       const st = pop.st;
@@ -411,11 +415,11 @@ export function renderPopup(p, pop) {
     }
     case "media": return mediaPopup(p, pop, UI());
     case "cover": {
-      const s = hass.states[pop.e.id], pos = num(s.attributes.current_position);
+      const s = hass.states[pop.e.id], pos = num(s.attributes.current_position), fixed = !!cardCfg(p, pop.e.id).noPosition;   // fixed: open / stop / close only (card setting)
       const call = (svc, data = {}) => p.call("cover", svc, { entity_id: pop.e.id, ...data });
       return wrap(roomName, label(p, pop.e), coverText(s), html`
-        ${modes([{ label: t("Open"), go: () => call("open_cover") }, { label: t("Stop"), go: () => call("stop_cover") }, { label: t("Dicht"), go: () => call("close_cover") }, { label: t("Half"), go: () => call("set_cover_position", { position: 50 }) }])}
-        ${pos != null ? range(t("Positie"), pos, v => call("set_cover_position", { position: v })) : nothing}
+        ${modes([{ label: t("Open"), go: () => call("open_cover") }, { label: t("Stop"), go: () => call("stop_cover") }, { label: t("Dicht"), go: () => call("close_cover") }, ...(fixed ? [] : [{ label: t("Half"), go: () => call("set_cover_position", { position: 50 }) }])], fixed ? "n3" : "")}
+        ${pos != null && !fixed ? range(t("Positie"), pos, v => call("set_cover_position", { position: v })) : nothing}
         <ul>${li("mdi:history", t("Laatst bewogen"), relTime(s.last_changed))}</ul>`);
     }
     case "climate": {
@@ -632,7 +636,7 @@ export function renderPopup(p, pop) {
     case "group": {
       const g = pop.g, m = groupMembers(p, g), on = m.filter(x => x.on).length, light = groupKind(g) === "light";
       const svc = id => id.split(".")[0] === "input_boolean" ? "input_boolean" : id.split(".")[0] === "light" ? "light" : id.split(".")[0] === "fan" ? "fan" : "switch";
-      const dimIds = light ? m.filter(x => lightCaps(x.s).dim).map(x => x.id) : [];
+      const dimIds = light ? m.filter(x => lightCaps(x.s, cardCfg(p, x.id)).dim).map(x => x.id) : [];
       const tunable = light ? m.filter(x => !unavailable(x.s) && lightCaps(x.s).ct).map(x => ({
         id: x.id,
         min: x.s.attributes.min_color_temp_kelvin || (x.s.attributes.max_mireds ? Math.round(1e6 / x.s.attributes.max_mireds) : 2000),

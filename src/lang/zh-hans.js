@@ -2063,4 +2063,10 @@ export default {
   "plak het rapport in het veld Diagnostics; er wordt niets vanzelf verstuurd": "将报告粘贴到 Diagnostics 字段；不会自动发送任何内容",
   "{n} camera": "{n} 个摄像头",
   "{n} camera's": "{n} 个摄像头",
+  "Dimmen": "调光",
+  "helderheid op de kaart en in de details; uit = alleen aan en uit": "卡片和详情中的亮度；关闭 = 仅开和关",
+  "Positie kiezen": "设置位置",
+  "schuifregelaar en positie in de details; uit = alleen open, stop en dicht, bijv. voor een garagedeur": "详情中的滑块和位置；关闭 = 仅打开、停止和关闭，例如车库门",
+  "dimmen uit": "调光关闭",
+  "positie kiezen uit": "设置位置关闭",
 };

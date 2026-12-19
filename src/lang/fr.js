@@ -2068,4 +2068,10 @@ export default {
   "plak het rapport in het veld Diagnostics; er wordt niets vanzelf verstuurd": "collez le rapport dans le champ Diagnostics ; rien n'est envoyé automatiquement",
   "{n} camera": "{n} caméra",
   "{n} camera's": "{n} caméras",
+  "Dimmen": "Variation",
+  "helderheid op de kaart en in de details; uit = alleen aan en uit": "luminosité sur la carte et dans les détails ; désactivé = marche et arrêt uniquement",
+  "Positie kiezen": "Choisir la position",
+  "schuifregelaar en positie in de details; uit = alleen open, stop en dicht, bijv. voor een garagedeur": "curseur et position dans les détails ; désactivé = ouvrir, arrêter et fermer uniquement, p. ex. pour une porte de garage",
+  "dimmen uit": "variation désactivée",
+  "positie kiezen uit": "choix de position désactivé",
 };

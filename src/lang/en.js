@@ -2242,4 +2242,10 @@ export default {
   "Aan de slag": "Get started",
   "HaCasa Nova {v} is geïnstalleerd, maar deze browser houdt de oude versie vast. Wis de cache van de browser of de app.": "HaCasa Nova {v} is installed, but this browser holds on to the old version. Clear the cache of the browser or the app.",
   "Bijgewerkt naar HaCasa Nova {v}": "Updated to HaCasa Nova {v}",
+  "Dimmen": "Dimming",
+  "helderheid op de kaart en in de details; uit = alleen aan en uit": "brightness on the card and in the details; off = on and off only",
+  "Positie kiezen": "Set position",
+  "schuifregelaar en positie in de details; uit = alleen open, stop en dicht, bijv. voor een garagedeur": "slider and position in the details; off = open, stop and close only, e.g. for a garage door",
+  "dimmen uit": "dimming off",
+  "positie kiezen uit": "set position off",
 };

@@ -1263,4 +1263,10 @@ export default {
   "plak het rapport in het veld Diagnostics; er wordt niets vanzelf verstuurd": "wklej raport w pole Diagnostics; nic nie jest wysyłane samo",
   "{n} camera": "Kamery: {n}",
   "{n} camera's": "Kamery: {n}",
+  "Dimmen": "Ściemnianie",
+  "helderheid op de kaart en in de details; uit = alleen aan en uit": "jasność na karcie i w szczegółach; wyłączone = tylko włącz i wyłącz",
+  "Positie kiezen": "Wybór pozycji",
+  "schuifregelaar en positie in de details; uit = alleen open, stop en dicht, bijv. voor een garagedeur": "suwak i pozycja w szczegółach; wyłączone = tylko otwórz, zatrzymaj i zamknij, np. dla bramy garażowej",
+  "dimmen uit": "ściemnianie wyłączone",
+  "positie kiezen uit": "wybór pozycji wyłączony",
 };

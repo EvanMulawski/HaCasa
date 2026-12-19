@@ -25,7 +25,7 @@ const stop = ev => ev.stopPropagation();
 const forgotten = (r, e) => { const m = r.motion; if (!m || r.motionOn) return false; const quiet = Date.now() - new Date(m.last_changed), on = Date.now() - new Date(e.state?.last_changed); return quiet > 45 * 60000 && on > 45 * 60000; };
 export function lightsPopup(p, ui) {
   const home = p.home, sliders = p.config.lightSliders !== false, rooms = p.rooms.filter(r => r.lights.length);
-  const row = (r, e) => { const s = e.state, on = isOn(s), caps = lightCaps(s), pct = on ? Math.round((s.attributes.brightness || 255) / 2.55) : 0, lost = on && forgotten(r, e);
+  const row = (r, e) => { const s = e.state, on = isOn(s), caps = lightCaps(s, cardCfg(p, e.id)), pct = on ? Math.round((s.attributes.brightness || 255) / 2.55) : 0, lost = on && forgotten(r, e);
     return html`<li class=${classMap({ on, tap: true, lrow: true, sl: sliders && caps.dim })} @click=${() => p.call("light", "toggle", { entity_id: e.id })}>
       <img class="ico" src=${icon("lamp")} alt="">
       <div>${label(p, e)}<small>${on ? sinceText(s.last_changed) : t("Uit")}${lost ? html` · <b class="hint">${t("niemand in de kamer")}</b>` : nothing}</small>
