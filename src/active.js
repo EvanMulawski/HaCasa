@@ -19,12 +19,13 @@ export function stateActive(s) {
 }
 const appOn = (hass, a) => { try { return applianceState(hass, a).st === "running"; } catch { return false; } };
 
-/** how many things are on in a room (model room ents); a power strip counts per socket */
-export function activeCount(hass, e) {
-  const on = x => stateActive(x.state);
+/** how many things are on in a room (model room ents); a power strip counts per socket.
+ *  A card set to not count (card setting noCount, by its card key: the entity, or device:<id> for a strip or appliance) is left out. */
+export function activeCount(hass, e, cards = {}) {
+  const counts = id => !cards[id]?.noCount, on = x => counts(x.id) && stateActive(x.state);
   return [e.lights, e.switches, e.fans, e.humidifiers, e.media, e.climate, e.vacuums].reduce((n, l) => n + l.filter(on).length, 0)
-    + e.strips.reduce((n, st) => n + st.switches.filter(on).length, 0)
-    + e.appliances.filter(a => appOn(hass, a)).length;
+    + e.strips.filter(st => counts(st.id)).reduce((n, st) => n + st.switches.filter(on).length, 0)
+    + e.appliances.filter(a => counts(a.id) && appOn(hass, a)).length;
 }
 
 /** a page card ({ key }) on: an entity card, a power strip or appliance (device:<id>), or a group with a member on */

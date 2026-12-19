@@ -355,6 +355,8 @@ export default {
   "kamers met de meeste lampen, stekkers en spelers aan schuiven naar voren in de bovenbalk; evenveel (ook niets) gaat op alfabet": "las habitaciones con más luces, enchufes y reproductores encendidos pasan delante en la barra superior; con empate (también nada encendido) por orden alfabético",
   "Aantal bij de kamer": "Número junto a la habitación",
   "hoeveel er aan staat, naast de naam van de kamer in de bovenbalk": "cuántas cosas están encendidas, junto al nombre de la habitación en la barra superior",
+  "Meetellen bij de kamer": "Contar en la habitación",
+  "in het aantal naast de naam van de kamer en de volgorde van de kamers": "en el número junto al nombre de la habitación y en el orden de las habitaciones",
   "stip": "punto",
   "Beweging volgen": "Seguir el movimiento",
   "bij beweging gaat het scherm naar die kamer, maar alleen als niemand het net gebruikt; handig op een wandtablet": "con movimiento la pantalla va a esa habitación, pero solo si nadie la está usando; útil en una tablet de pared",

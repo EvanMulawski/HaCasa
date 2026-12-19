@@ -1481,6 +1481,8 @@ export default {
   "kamers met de meeste lampen, stekkers en spelers aan schuiven naar voren in de bovenbalk; evenveel (ook niets) gaat op alfabet": "开着的灯、插座和播放器最多的房间在顶栏中排在前面；数量相同（包括全关）按字母顺序",
   "Aantal bij de kamer": "房间旁的数量",
   "hoeveel er aan staat, naast de naam van de kamer in de bovenbalk": "开着的数量，显示在顶栏房间名称旁",
+  "Meetellen bij de kamer": "计入房间数量",
+  "in het aantal naast de naam van de kamer en de volgorde van de kamers": "计入房间名称旁的数量和房间排序",
   "stip": "圆点",
   "Beweging volgen": "跟随移动",
   "bij beweging gaat het scherm naar die kamer, maar alleen als niemand het net gebruikt; handig op een wandtablet": "检测到移动时屏幕切换到该房间，但仅在无人使用屏幕时；适合壁挂平板",

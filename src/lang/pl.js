@@ -681,6 +681,8 @@ export default {
   "kamers met de meeste lampen, stekkers en spelers aan schuiven naar voren in de bovenbalk; evenveel (ook niets) gaat op alfabet": "pokoje z największą liczbą włączonych świateł, gniazdek i odtwarzaczy przesuwają się na początek górnego paska; przy remisie (także nic włączone) alfabetycznie",
   "Aantal bij de kamer": "Liczba przy pokoju",
   "hoeveel er aan staat, naast de naam van de kamer in de bovenbalk": "ile jest włączone, obok nazwy pokoju w górnym pasku",
+  "Meetellen bij de kamer": "Liczyć w pokoju",
+  "in het aantal naast de naam van de kamer en de volgorde van de kamers": "w liczbie obok nazwy pokoju i w kolejności pokoi",
   "stip": "kropka",
   "Beweging volgen": "Podążaj za ruchem",
   "bij beweging gaat het scherm naar die kamer, maar alleen als niemand het net gebruikt; handig op een wandtablet": "przy ruchu ekran przechodzi do tego pokoju, ale tylko gdy nikt go nie używa; przydatne na tablecie ściennym",
