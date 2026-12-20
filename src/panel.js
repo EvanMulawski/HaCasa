@@ -56,6 +56,7 @@ import { fetchNumeric, thin, batteryEta, modeList, toggleMode } from "./extras3.
 import { airCard, enCfg, oneEnergy } from "./cards2.js";
 import { deviceName } from "./model.js";
 import { setViewport, vpW, vpH, vpPhone, vpSmall, isPhone, rectOf } from "./util.js";
+import { changedAt, trackChanges } from "./changed.js";
 import { withLook, lookKind } from "./looks.js";
 import { VERSION, BASE, TAG, icon, slug, isOn, unavailable, isDown, comfort, humidityText, greeting, clock, relTime, navigate, num, sinceText } from "./util.js";
 import { ghost, tw, afterRender, setMotion } from "./motion.js";
@@ -101,7 +102,7 @@ class HacasaNova extends LitElement {
   };
 
   get hass() { return this._hass; }
-  set hass(v) { const old = this._hass; this._hass = labHass(v, this); if (!holdHass(this, old)) this.requestUpdate("hass", old); }   // performance mode lets readings wait for each other (perf.js)
+  set hass(v) { const old = this._hass; this._hass = labHass(v, this); trackChanges(this, old, this._hass); if (!holdHass(this, old)) this.requestUpdate("hass", old); }   // performance mode lets readings wait for each other (perf.js)
 
   constructor() {
     super();
@@ -1368,7 +1369,7 @@ class HacasaNova extends LitElement {
     if (r.lights.length) items.push({ k: "lights", icon: "mdi:lightbulb-outline", title: t("Lampen"), text: r.lightsOn ? t("{n} van {m} aan", { n: r.lightsOn, m: r.lights.length }) : t("Alles uit") });
     { const skip = new Set(this.pageCfg(r.id).tickerSkip || []), bs = this.config.home?.bannerSensors, mot = e.motion.filter(x => !skip.has(x.id) && x.state);   // sensors left out in the page settings don't count (#202)
       const last = mot.map(x => x.state).sort((a, b) => new Date(b.last_changed) - new Date(a.last_changed))[0], on = mot.filter(x => !bs || bs.includes(x.id)).some(x => isOn(x.state));
-      if (last) items.push({ k: "motion", icon: "mdi:motion-sensor", title: t("Beweging"), text: on ? t("Nu") : relTime(last.last_changed) }); }
+      if (last) items.push({ k: "motion", icon: "mdi:motion-sensor", title: t("Beweging"), text: on ? t("Nu") : relTime(changedAt(last)) }); }
     return items;
   }
 

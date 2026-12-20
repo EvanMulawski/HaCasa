@@ -3,6 +3,7 @@ import { noteError } from "./errlog.js";
 import { t, locale, timeOpts } from "./i18n.js";
 import { html, nothing } from "lit";
 import { num, relTime, isOn, unavailable } from "./util.js";
+import { changedAt } from "./changed.js";
 import { washDataState } from "./integrations/washdata.js";
 
 /* ---------- agenda (calendar.get_events with response) ---------- */
@@ -103,7 +104,7 @@ function opState(hass, a) {
     case "pause": return { ...base, st: "waiting", label: t("Gepauzeerd") };
     case "actionrequired": return { ...base, st: "alert", label: t("Actie nodig") };
     case "error": return { ...base, st: "alert", label: t("Storing") };
-    case "finished": return { ...base, st: "done", label: t("Klaar · {t}", { t: relTime(os.last_changed) }), doneAt: new Date(os.last_changed) };
+    case "finished": return { ...base, st: "done", label: t("Klaar · {t}", { t: relTime(changedAt(os)) }), doneAt: new Date(os.last_changed) };
     case "ready": return { ...base, st: "idle", label: t("Aan") };
   }
   return unavailable(os) ? { ...base, st: "unknown", label: t("Offline") } : { ...base, st: "idle", label: hass.formatEntityState?.(os) ?? os.state };

@@ -4,6 +4,7 @@ import { t, tn, locale, timeOpts } from "./i18n.js";
 import { html, nothing } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { domain, num, isOn, unavailable, isDown, relTime } from "./util.js";
+import { changedAt } from "./changed.js";
 
 import { pressDir, label, cardCfg, camStream, ico, anyIco, energyOf } from "./cards.js";
 import { spark } from "./extras3.js";
@@ -264,8 +265,8 @@ function sensors(p) {
   const R = {
     temp: (e, r, withRoom) => row(e.id, { icon: "mdi:thermometer", svg: "thermometer", name: label(p, e), sub: withRoom ? r.name : "", val: num(e.state?.state)?.toFixed(1) ?? "?", unit: "°", tap: more(e.id) }),
     hum: (e, r, withRoom) => row(e.id, { icon: "mdi:water-outline", svg: "water", name: label(p, e), sub: withRoom ? r.name : "", val: Math.round(num(e.state?.state) ?? 0), unit: "%", tap: more(e.id) }),
-    door: (e, r, withRoom, kind) => row(e.id, { icon: kind === "window" ? "mdi:window-closed-variant" : "mdi:door", svg: kind === "window" ? "window" : "door", name: label(p, e), sub: `${withRoom ? r.name + " · " : ""}${isOn(e.state) ? t("open sinds {t}", { t: relTime(e.state?.last_changed) }) : t("dicht sinds {t}", { t: relTime(e.state?.last_changed) })}`, tr: pick ? nothing : trend(e), pill: unavailable(e.state) ? t("Offline") : isOn(e.state) ? t("Open") : t("Dicht"), on: isOn(e.state), dim: unavailable(e.state), tap: more(e.id) }),
-    motion: (e, r, withRoom) => row(e.id, { icon: "mdi:motion-sensor", svg: "motion", name: label(p, e), sub: `${withRoom ? r.name + " · " : ""}${isOn(e.state) ? t("beweging nu") : t("laatst {t}", { t: relTime(e.state?.last_changed) })}${p.lightHist?.[e.id] ? ` · ${p.lightHist[e.id].count}× ${t("vandaag")}` : ""}`, tr: pick ? nothing : trend(e), pill: isOn(e.state) ? t("Nu") : t("Rustig"), on: isOn(e.state), dim: unavailable(e.state), tap: more(e.id) }),
+    door: (e, r, withRoom, kind) => row(e.id, { icon: kind === "window" ? "mdi:window-closed-variant" : "mdi:door", svg: kind === "window" ? "window" : "door", name: label(p, e), sub: `${withRoom ? r.name + " · " : ""}${isOn(e.state) ? t("open sinds {t}", { t: relTime(changedAt(e.state)) }) : t("dicht sinds {t}", { t: relTime(changedAt(e.state)) })}`, tr: pick ? nothing : trend(e), pill: unavailable(e.state) ? t("Offline") : isOn(e.state) ? t("Open") : t("Dicht"), on: isOn(e.state), dim: unavailable(e.state), tap: more(e.id) }),
+    motion: (e, r, withRoom) => row(e.id, { icon: "mdi:motion-sensor", svg: "motion", name: label(p, e), sub: `${withRoom ? r.name + " · " : ""}${isOn(e.state) ? t("beweging nu") : t("laatst {t}", { t: relTime(changedAt(e.state)) })}${p.lightHist?.[e.id] ? ` · ${p.lightHist[e.id].count}× ${t("vandaag")}` : ""}`, tr: pick ? nothing : trend(e), pill: isOn(e.state) ? t("Nu") : t("Rustig"), on: isOn(e.state), dim: unavailable(e.state), tap: more(e.id) }),
     other: (e, r, withRoom) => row(e.id, { icon: "mdi:checkbox-blank-circle-outline", svg: "sensor", name: label(p, e), sub: `${withRoom ? r.name + " · " : ""}${e.state?.attributes?.device_class || ""}`, pill: isOn(e.state) ? t("Aan") : t("Uit"), on: isOn(e.state), dim: unavailable(e.state), tap: more(e.id) }),
     batt: (e, r, v, withRoom) => row(e.id, { icon: v <= low ? "mdi:battery-20" : v <= 50 ? "mdi:battery-50" : "mdi:battery", svg: "battery", name: name(p.hass, e).replace(/ batter(y|ij)/i, ""), sub: `${withRoom ? r.name + " · " : ""}${etaText(eta[e.id]) || t("Batterij")}`, val: v, unit: "%", dim: v <= low, tap: more(e.id) }),
   };
@@ -298,7 +299,7 @@ function sensors(p) {
   const attention = [
     ...(filter === "all" || filter === "update" ? updates.map(u => row(u.id, { icon: u.kind === t("Firmware") ? "mdi:chip" : "mdi:update", svg: "update", name: u.title, sub: `${u.busy ? t("Bezig…") : `${u.from || "?"} → ${u.to || "?"}`}${u.canInstall ? " · " + t("tik = installeren") : ""}`, pill: t("Update"), on: true, tap: () => installUpdate(p, u) })) : []),
     ...(filter === "all" || filter === "battery" ? (filter === "battery" ? batteries : lowB).map(({ e, r, v }) => R.batt(e, r, v, true)) : []),
-    ...(filter === "all" || filter === "offline" ? off ? off.rows : offline.map(({ e, r }) => row(e.id, { icon: "mdi:lan-disconnect", svg: "network_off", name: name(p.hass, e), sub: `${r.name} · ${t("sinds {t}", { t: relTime(e.state?.last_changed) })}`, pill: t("Offline"), dim: true, tap: more(e.id) })) : []),
+    ...(filter === "all" || filter === "offline" ? off ? off.rows : offline.map(({ e, r }) => row(e.id, { icon: "mdi:lan-disconnect", svg: "network_off", name: name(p.hass, e), sub: `${r.name} · ${t("sinds {t}", { t: relTime(changedAt(e.state)) })}`, pill: t("Offline"), dim: true, tap: more(e.id) })) : []),
   ];
   const kinds = [
     ["temp", t("Temperatuur"), r => r.ents.temp.map(e => R.temp(e, r, true))],
@@ -372,7 +373,7 @@ function security(p) {
     <div class="sechst" @click=${() => p.openPopup({ type: "security" })}>
       <em>${alarm ? t("Alarm") : t("Beveiliging")}</em>
       <b>${alarm ? alarmTxt : open.length ? t("{n} open", { n: open.length }) : t("Veilig")}</b>
-      <small>${alarm ? (alarm.attributes.changed_by ? t("door {by}, {t}", { by: alarm.attributes.changed_by, t: relTime(alarm.last_changed) }) : relTime(alarm.last_changed)) : [open.length ? tn(open.length, "{n} deur of raam open", "{n} deuren of ramen open") : t("alles dicht"), unlocked.length ? tn(unlocked.length, "{n} slot open", "{n} sloten open") : null].filter(Boolean).join(" · ")}</small>
+      <small>${alarm ? (alarm.attributes.changed_by ? t("door {by}, {t}", { by: alarm.attributes.changed_by, t: relTime(changedAt(alarm)) }) : relTime(changedAt(alarm))) : [open.length ? tn(open.length, "{n} deur of raam open", "{n} deuren of ramen open") : t("alles dicht"), unlocked.length ? tn(unlocked.length, "{n} slot open", "{n} sloten open") : null].filter(Boolean).join(" · ")}</small>
     </div>
     ${alarm ? html`<div class="secmodes">${modes.map(([svc, st, l]) => html`<button class=${classMap({ on: alarm.state === st })} @click=${() => arm(svc)}>${l}</button>`)}</div>` : nothing}
   </div>`;
@@ -395,7 +396,7 @@ function security(p) {
       ${pick ? html`<span class=${classMap({ seceye: true, on: !hide.has(s.entity_id) })}>${eyeTxt(s.entity_id)}</span>` : nothing}
     </div>`;
   };
-  const since = e => relTime(e.state?.last_changed);
+  const since = e => relTime(changedAt(e.state));
   const rowOpen = ({ e, kind }) => srow({ icon: kind === "window" ? (isOn(e.state) ? "mdi:window-open-variant" : "mdi:window-closed-variant") : isOn(e.state) ? "mdi:door-open" : "mdi:door", svg: kind === "window" ? (isOn(e.state) ? "window_open" : "window") : "door", name: label(p, e), sub: `${e.room?.name || ""} · ${isOn(e.state) ? t("open sinds {t}", { t: since(e) }) : t("dicht sinds {t}", { t: since(e) })}`, tr: pick ? nothing : hitBar(e), pill: pick ? eyeTxt(e.id) : unavailable(e.state) ? t("Onbereikbaar") : isOn(e.state) ? t("Open") : t("Dicht"), on: pick ? !hide.has(e.id) : isOn(e.state), dim: unavailable(e.state) || off(e.id), tap: tap(e.id, sensorPop(e, e.room, kind)) });
   const rowLock = ({ e, r }) => { const locked = e.state?.state === "locked"; return srow({ icon: locked ? "mdi:lock" : "mdi:lock-open-variant", svg: locked ? "lock" : "lock_open", name: label(p, e), sub: `${r.name} · ${since(e)}`, pill: pick ? eyeTxt(e.id) : unavailable(e.state) ? t("Onbereikbaar") : locked ? t("Op slot") : t("Open"), on: pick ? !hide.has(e.id) : !locked, dim: unavailable(e.state) || off(e.id), tap: tap(e.id, () => p.openPopup({ type: "lock", e, room: r })) }); };
   const rowMotion = ({ e, r }) => srow({ icon: "mdi:motion-sensor", svg: "motion", name: label(p, e), sub: `${r.name} · ${isOn(e.state) ? t("beweging nu") : t("laatst {t}", { t: since(e) })}`, tr: pick ? nothing : hitBar(e), pill: pick ? eyeTxt(e.id) : isOn(e.state) ? t("Nu") : t("Rustig"), on: pick ? !hide.has(e.id) : isOn(e.state), dim: unavailable(e.state) || off(e.id), tap: tap(e.id, sensorPop(e, r, "motion")) });

@@ -5,6 +5,7 @@ import { html, nothing } from "lit";
 import { directive, Directive, PartType } from "lit/directive.js";
 import { classMap } from "lit/directives/class-map.js";
 import { icon, isOn, unavailable, num, relTime, shortDate, sinceText, domain, vpPhone, localDate, rectOf } from "./util.js";
+import { changedAt } from "./changed.js";
 import { name, deviceName } from "./model.js";
 import { washDataQuiet } from "./integrations/washdata.js";
 import { mlibReady, mlibCard } from "./integrations/medialib.js";
@@ -241,7 +242,7 @@ export function lightCard(p, e) {
     <div class="i">${icoFor(p, e.id, "mdi:lightbulb-outline", lightIcon(s))}</div>
     <div class="c">${ovr(p, e.id, "state") ?? (un ? t("Onbereikbaar") : on ? (dim ? `${pct}%` : t("Aan")) : t("Uit"))}</div>
     <div class="n">${label(p, e)}</div>
-    <div class="s">${ovr(p, e.id, "label") ?? (un ? napLine(e.id, "light") : html`${Cap(sinceText(s?.last_changed))}${on && ctWord(s) ? html`${dot()}${ctWord(s)}` : nothing}`)}</div>
+    <div class="s">${ovr(p, e.id, "label") ?? (un ? napLine(e.id, "light") : html`${Cap(sinceText(changedAt(s)))}${on && ctWord(s) ? html`${dot()}${ctWord(s)}` : nothing}`)}</div>
     ${ovr(p, e.id, "foot") != null ? html`<div class="lbl"><span>${ovr(p, e.id, "foot")}</span></div>` : lightBottom(p, e, s, on, pct)}${batteryCorner(p, e)}${customActions(p, e.id)}
     ${dim ? html`<div class="vslider" style="--v:${pct}%" @pointerdown=${ev => vsliderDrag(ev, v => v ? p.call("light", "turn_on", { entity_id: e.id, brightness_pct: v }) : p.call("light", "turn_off", { entity_id: e.id }))}><i></i></div>` : nothing}
   </div>`;
@@ -256,7 +257,7 @@ export function switchCard(p, e) {
     <div class="i">${icoFor(p, e.id, "mdi:power-socket-eu", "plug")}</div>
     <div class="c">${ovr(p, e.id, "state") ?? (un ? t("Onbereikbaar") : on ? t("Aan") : t("Uit"))}</div>
     <div class="n">${label(p, e)}</div>
-    <div class="s">${ovr(p, e.id, "label") ?? (un ? napLine(e.id, "plug") : html`${on ? t("Aan") : t("Uit")}${dot()}${sinceText(s?.last_changed)}`)}</div>
+    <div class="s">${ovr(p, e.id, "label") ?? (un ? napLine(e.id, "plug") : html`${on ? t("Aan") : t("Uit")}${dot()}${sinceText(changedAt(s))}`)}</div>
     ${ovr(p, e.id, "foot") != null ? html`<div class="lbl"><span>${ovr(p, e.id, "foot")}</span></div>` : nothing}${batteryCorner(p, e)}${customActions(p, e.id)}
   </div>`;
 }
@@ -344,7 +345,7 @@ export function coverCard(p, e) {
     <div class="i">${icoFor(p, e.id, "mdi:window-shutter", "window")}</div>
     <div class="c">${un ? t("Onbereikbaar") : hasPos ? `${pos}%` : st}</div>
     <div class="n">${label(p, e)}</div>
-    <div class="s">${un ? napLine(e.id, "cover") : hasPos ? html`${st}${dot()}${sinceText(s?.last_changed)}` : Cap(sinceText(s?.last_changed))}</div>
+    <div class="s">${un ? napLine(e.id, "cover") : hasPos ? html`${st}${dot()}${sinceText(changedAt(s))}` : Cap(sinceText(changedAt(s)))}</div>
     ${slider ? html`<div class="vslider" style="--v:${pos}%" @pointerdown=${ev => vsliderDrag(ev, v => p.call("cover", "set_cover_position", { entity_id: e.id, position: v }))}><i></i></div>` : nothing}
     ${!btns ? nothing : html`<div class="ctl cvctl">
       <button @click=${act("open_cover")} title=${t("Omhoog")} aria-label=${t("Omhoog")}><ha-icon icon="mdi:chevron-up"></ha-icon></button>
@@ -414,10 +415,10 @@ export function climateCard(p, s, title = t("Verwarming"), detail = false) {
 export function sensorCard(p, e, kind) {
   const s = e.state, on = isOn(s), un = unavailable(s), dc = s?.attributes?.device_class;
   const txt = un ? t("Onbereikbaar") : kind === "door" ? (on ? t("Open") : t("Dicht")) : kind === "window" ? (on ? t("Open") : t("Dicht"))
-    : kind === "motion" ? (on ? t("Nu") : relTime(s?.last_changed)) : (on ? t("Aan") : t("Uit"));
+    : kind === "motion" ? (on ? t("Nu") : relTime(changedAt(s))) : (on ? t("Aan") : t("Uit"));
   const mdi = kind === "door" ? "mdi:door" : kind === "window" ? "mdi:window-closed-variant" : kind === "motion" ? "mdi:motion-sensor"
     : dc === "smoke" ? "mdi:smoke-detector-outline" : dc === "moisture" ? "mdi:water-alert-outline" : "mdi:checkbox-blank-circle-outline";
-  const nap = kind === "motion" ? "motion" : "ghost", line = un ? napLine(e.id, nap, dc) : kind === "motion" ? html`${t("Laatste beweging")}${dot()}${on ? t("nu") : relTime(s?.last_changed)}` : html`${txt}${dot()}${sinceText(s?.last_changed)}`;
+  const nap = kind === "motion" ? "motion" : "ghost", line = un ? napLine(e.id, nap, dc) : kind === "motion" ? html`${t("Laatste beweging")}${dot()}${on ? t("nu") : relTime(changedAt(s))}` : html`${txt}${dot()}${sinceText(changedAt(s))}`;
   const graph = cardCfg(p, e.id).bottom === "graph" && !un;
   return html`<div class=${classMap({ card: true, on, unavailable: un, graph, acts: hasActs(p, e.id), ...infoCls(cardCfg(p, e.id)) })} ${pressDir(p, pressFor(p, e.id, null, () => p.openPopup({ type: "sensor", e, kind })))}>
     ${un ? ua(nap) : nothing}${graph ? stepGraph(p, e.id) : nothing}
@@ -438,7 +439,7 @@ export function fanCard(p, e) {
     <div class="i">${icoFor(p, e.id, "mdi:fan", "fan")}</div>
     <div class="c">${ovr(p, e.id, "state") ?? (un ? t("Onbereikbaar") : on ? (pct != null ? `${pct}%` : t("Aan")) : t("Uit"))}</div>
     <div class="n">${label(p, e)}</div>
-    <div class="s">${ovr(p, e.id, "label") ?? (un ? napLine(e.id, "fan") : Cap(sinceText(s?.last_changed)))}</div>
+    <div class="s">${ovr(p, e.id, "label") ?? (un ? napLine(e.id, "fan") : Cap(sinceText(changedAt(s))))}</div>
     ${ovr(p, e.id, "foot") != null ? html`<div class="lbl"><span>${ovr(p, e.id, "foot")}</span></div>` : nothing}
     ${customActions(p, e.id)}
     ${pct != null ? html`<div class="vslider" style="--v:${on ? pct : 0}%" @pointerdown=${ev => vsliderDrag(ev, v => v ? p.call("fan", "set_percentage", { entity_id: e.id, percentage: v }) : p.call("fan", "turn_off", { entity_id: e.id }))}><i></i></div>` : nothing}
@@ -453,7 +454,7 @@ export function lockCard(p, e) {
     <div class="i">${icoFor(p, e.id, locked ? "mdi:lock" : busy ? "mdi:lock-clock" : "mdi:lock-open-variant", busy ? null : locked ? "lock" : "lock_open")}</div>
     <div class="c">${ovr(p, e.id, "state") ?? (un ? t("Onbereikbaar") : st)}</div>
     <div class="n">${label(p, e)}</div>
-    <div class="s">${ovr(p, e.id, "label") ?? (un ? napLine(e.id, "lock") : html`${st}${dot()}${sinceText(s?.last_changed)}`)}</div>
+    <div class="s">${ovr(p, e.id, "label") ?? (un ? napLine(e.id, "lock") : html`${st}${dot()}${sinceText(changedAt(s))}`)}</div>
     ${ovr(p, e.id, "foot") != null ? html`<div class="lbl"><span>${ovr(p, e.id, "foot")}</span></div>` : nothing}${batteryCorner(p, e)}${customActions(p, e.id)}
   </div>`;
 }
@@ -512,7 +513,7 @@ function plugCard(p, a, st, title, cfg, acts) {
   const W = st.power != null ? Math.round(st.power) : null, sw = a.switch, on = sw ? isOn(sw.state) : st.st === "running";
   const en = energyOf(p, a.device), h = p.plugHist?.[a.id]; if (!h || Date.now() - h.at > 5 * 60000) p.loadPlug(a.id, a.power.id, en?.entity_id);
   const mode = cfg.bottom || "spark", price = num(p.config.home?.energy?.price);
-  const since = sw?.state?.last_changed ? sinceText(sw.state.last_changed) : "";
+  const since = sw?.state?.last_changed ? sinceText(changedAt(sw.state)) : "";
   const tmr = timerLeft(p, a), left = tmr ? tmr.left : null, plain = !!a.plain;
   const gone = st.st === "unknown";
   let bottom = nothing;
@@ -539,7 +540,7 @@ export function applianceCard(p, a) {
   const st = applianceState(p.hass, a, thr);
   const title = cfg.name || deviceName(p.hass, a.device);
   const opS = a.op ? p.hass.states[a.op.id] : null, prog = a.program ? p.hass.states[a.program.id] : null;
-  const line = a.op ? applianceEnd(st) || (opS ? sinceText(opS.last_changed) : "") : a.switch ? html`${isOn(a.switch.state) ? t("Stekker aan") : t("Stekker uit")}${dot()}${sinceText(a.switch.state?.last_changed)}` : "";
+  const line = a.op ? applianceEnd(st) || (opS ? sinceText(changedAt(opS)) : "") : a.switch ? html`${isOn(a.switch.state) ? t("Stekker aan") : t("Stekker uit")}${dot()}${sinceText(changedAt(a.switch.state))}` : "";
   const progName = prog && !unavailable(prog) ? String(p.hass.formatEntityState?.(prog) ?? prog.state).split(".").pop().split("_program_").pop().replace(/_/g, " ").replace(/([a-z])([A-Z0-9])/g, "$1 $2") : "";   // Home Connect enums: Dishcare.Dishwasher.Program.Auto2 or dishcare_dishwasher_program_auto_2 -> Auto 2
   const maint = a.maint && p.hass.states[a.maint.id]?.state === "on";   // WashData: descaling, filter … due
   const bar = st.progress != null && ["running", "waiting"].includes(st.st) ? Math.max(0, Math.min(100, st.progress)) : null;   // the corner already says "50%" then
@@ -658,7 +659,7 @@ export function valueCard(p, e) {
     ${un ? html`<div class="n">${label(p, e)}</div><div class="s">${napLine(e.id, "ghost", dc)}</div>`
       : v != null ? html`<div class="s big">${tw(fmtVal(v))}<small>${unit}</small></div><div class="nm">${label(p, e)}</div>`
       : html`<div class="n">${label(p, e)}</div><div class="s">${ovr(p, e.id, "label") ?? s?.state ?? ""}</div>`}
-    <div class="lbl"><span>${ovr(p, e.id, "foot") ?? sinceText(s?.last_changed)}</span></div>
+    <div class="lbl"><span>${ovr(p, e.id, "foot") ?? sinceText(changedAt(s))}</span></div>
     ${customActions(p, e.id)}${batteryCorner(p, e)}
   </div>`;
 }
@@ -774,12 +775,12 @@ function homeAllCards(p, h) {
   if (muReady(p)) { const mc = muCard(p); if (mc) add("musiclib", t("Nieuw in de muziek"), mc); }
   if (phoReady(p)) { const pc = phoCard(p); if (pc) add("photolib", t("Foto's"), pc); }
   const openCard =(key, title, all, open, popup, mdi, svg) => { const closed = all.filter(e => !open.includes(e)), nm = e => name(p.hass, e);
-    const latest = all.map(e => e.state?.last_changed).filter(Boolean).sort().at(-1);
+    const latest = all.map(e => changedAt(e.state)).filter(Boolean).sort().at(-1);
     return add(key, title, html`<div class=${classMap({ card: true, on: open.length > 0, foot: true })} ${pressDir(p, { tap: () => p.openPopup({ type: popup }) })}>
       <div class="i">${ico(mdi, svg)}</div>
       <div class="c">${open.length ? t("{n} open", { n: open.length }) : t("Dicht")}</div>
       <div class="n">${title}</div>
-      <div class="s">${open.length ? open.slice(0, 2).map((e, i) => html`${i ? html`<br>` : nothing}<b>${nm(e)}</b> ${t("open sinds {t}", { t: relTime(e.state?.last_changed) })}`) : html`${t("Alles dicht")}${dot()}${sinceText(latest)}`}</div>
+      <div class="s">${open.length ? open.slice(0, 2).map((e, i) => html`${i ? html`<br>` : nothing}<b>${nm(e)}</b> ${t("open sinds {t}", { t: relTime(changedAt(e.state)) })}`) : html`${t("Alles dicht")}${dot()}${sinceText(latest)}`}</div>
       <div class="lbl">${footList((open.length ? closed : all).map(nm))}</div></div>`); };
   if (h.weather) add("weather", t("Weer"), weatherCard(p, h.weather));
   if (h.waste.length) add("waste", t("Afval"), wasteCard(p, h.waste));

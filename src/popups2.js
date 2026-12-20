@@ -5,6 +5,7 @@ import { html, nothing } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { t, tn, locale, timeOpts, hourLabel } from "./i18n.js";
 import { domain, num, isOn, unavailable, relTime, sinceText, icon } from "./util.js";
+import { changedAt } from "./changed.js";
 import { name, deviceName } from "./model.js";
 import { label, mediaView, canPower, condText, condIcon, condSvg, ico, cardCfg, lightCaps, dot } from "./cards.js";
 import { liveTick } from "./cards2.js";
@@ -28,7 +29,7 @@ export function lightsPopup(p, ui) {
   const row = (r, e) => { const s = e.state, on = isOn(s), caps = lightCaps(s), pct = on ? Math.round((s.attributes.brightness || 255) / 2.55) : 0, lost = on && forgotten(r, e);
     return html`<li class=${classMap({ on, tap: true, lrow: true, sl: sliders && caps.dim })} @click=${() => p.call("light", "toggle", { entity_id: e.id })}>
       <img class="ico" src=${icon("lamp")} alt="">
-      <div>${label(p, e)}<small>${on ? sinceText(s.last_changed) : t("Uit")}${lost ? html` · <b class="hint">${t("niemand in de kamer")}</b>` : nothing}</small>
+      <div>${label(p, e)}<small>${on ? sinceText(changedAt(s)) : t("Uit")}${lost ? html` · <b class="hint">${t("niemand in de kamer")}</b>` : nothing}</small>
         ${sliders && caps.dim ? html`<input type="range" class="ls" min="1" max="100" .value=${String(pct)} @click=${stop} @pointerdown=${stop} @change=${ev => p.call("light", "turn_on", { entity_id: e.id, brightness_pct: +ev.target.value })}>` : nothing}</div>
       <span class="st">${on ? (caps.dim ? `${pct}%` : t("Aan")) : t("Uit")}</span></li>`; };
   const roomBlock = r => { const ls = r.lights, on = ls.filter(e => isOn(e.state)); if (!on.length) return nothing;

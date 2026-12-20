@@ -6,6 +6,7 @@
 import { html, nothing } from "lit";
 import { t, locale } from "../i18n.js";
 import { num, relTime, unavailable } from "../util.js";
+import { changedAt } from "../changed.js";
 
 /** an entity of the WashData integration */
 export const isWashData = e => e?.reg?.platform === "ha_washdata";
@@ -34,7 +35,7 @@ export function washDataState(hass, a, os, op, base) {
     case "ending": return { ...b, st: "running", label: t("Bijna klaar") };
     case "paused": case "user_paused": return { ...b, st: "waiting", label: t("Gepauzeerd") };
     case "delay_wait": return { ...b, st: "waiting", label: t("Start uitgesteld") };
-    case "finished": return done(t("Klaar · {t}", { t: relTime(os.last_changed) }));
+    case "finished": return done(t("Klaar · {t}", { t: relTime(changedAt(os)) }));
     case "anti_wrinkle": return done(t("Kreukbescherming"));
     case "clean": return done(t("Schoon, nog uitruimen"));
     case "interrupted": return { ...b, st: "alert", label: t("Onderbroken") };

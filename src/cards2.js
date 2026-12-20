@@ -6,6 +6,7 @@ import { classMap } from "lit/directives/class-map.js";
 import { t, tn, locale, timeOpts } from "./i18n.js";
 import { labFill } from "./lab.js";
 import { domain, num, isOn, unavailable, relTime, untilText, sinceText, slug, atHome, localDate } from "./util.js";
+import { changedAt } from "./changed.js";
 import { pressDir, ico, anyIco, cardCfg, label, dot, camStream, uico, customActions, hasActs, infoCls, ovr } from "./cards.js";
 import { name } from "./model.js";
 import { tw } from "./motion.js";
@@ -47,7 +48,7 @@ export function personRoute(p, s) {
 }
 export function peopleCard(p, h) {
   const hide = new Set(cardCfg(p, "people").hide || []), list = (h.everyone || h.persons).filter(s => !hide.has(s.entity_id)), home = list.filter(atHome), away = list.filter(s => !atHome(s));
-  const where = s => personTravel(p, s) || (s.state === "not_home" ? t("weg sinds {t}", { t: relTime(s.last_changed) }) : personWhere(s));
+  const where = s => personTravel(p, s) || (s.state === "not_home" ? t("weg sinds {t}", { t: relTime(changedAt(s)) }) : personWhere(s));
   const line = away.length ? away.slice(0, 2).map(s => `${s.attributes.friendly_name} · ${where(s)}`).join(" · ") : t("Iedereen is thuis");
   return html`<div class=${classMap({ card: true, people: true, on: home.length > 0 })} ${pressDir(p, { tap: () => p.openPopup({ type: "people" }) })}>
     <div class="i">${ico("mdi:account-group-outline", "people")}</div>
@@ -79,10 +80,10 @@ export function securityPopup(p, pop, wrap, li, modes) {
   const call = svc => needsCode(svc) ? p.openPopup({ ...pop, pending: svc, code: "" }) : p.call("alarm_control_panel", svc, { entity_id: alarm.entity_id });
   const big = alarm ? (ALARM_LBL()[alarm.state] || alarm.state) : open.length ? t("{n} open", { n: open.length }) : t("Alles dicht");
   const sub = [open.length ? tn(open.length, "{n} deur of raam open", "{n} deuren of ramen open") : null, locks.length ? tn(locks.filter(e => e.state?.state !== "locked").length, "{n} slot open", "{n} sloten open") : null].filter(Boolean).join(" · ") || t("Deuren, ramen, sloten en camera's");
-  return wrap(alarm ? `${t("Beveiliging")} · ${t("Alarm")}` : t("Beveiliging"), big, alarm?.attributes.changed_by ? t("Laatst gewijzigd door {by}, {t}", { by: alarm.attributes.changed_by, t: relTime(alarm.last_changed) }) + " · " + sub : sub, html`
+  return wrap(alarm ? `${t("Beveiliging")} · ${t("Alarm")}` : t("Beveiliging"), big, alarm?.attributes.changed_by ? t("Laatst gewijzigd door {by}, {t}", { by: alarm.attributes.changed_by, t: relTime(changedAt(alarm)) }) + " · " + sub : sub, html`
     ${alarm && pop.pending ? keypad(p, pop) : alarm ? modes([{ label: t("Uit"), on: alarm.state === "disarmed", go: () => call("alarm_disarm") }, { label: t("Thuis"), on: alarm.state === "armed_home", go: () => call("alarm_arm_home") }, { label: t("Weg"), on: alarm.state === "armed_away", go: () => call("alarm_arm_away") }, { label: t("Nacht"), on: alarm.state === "armed_night", go: () => call("alarm_arm_night") }]) : nothing}
-    ${open.length ? html`<div class="prow"><span>${t("Open")}</span><b>${open.length}</b></div><ul style="margin-top:8px">${open.map(e => li(h.doors.includes(e) ? "mdi:door-open" : "mdi:window-open-variant", name(hass, e), t("Open"), { on: true, sub: `${e.room.name} · ${relTime(e.state?.last_changed)}`, svg: h.doors.includes(e) ? "door" : "window_open", onclick: () => p.go(e.room) }))}</ul>` : nothing}
-    ${locks.length ? html`<div class="prow"><span>${t("Sloten")}</span><b>${t("tik = vergrendelen / ontgrendelen")}</b></div><ul style="margin-top:8px">${locks.map(e => { const locked = e.state?.state === "locked"; return li(locked ? "mdi:lock" : "mdi:lock-open-variant", label(p, e), locked ? t("Op slot") : t("Open"), { on: !locked, sub: `${e.room.name} · ${relTime(e.state?.last_changed)}`, svg: locked ? "lock" : "lock_open", onclick: () => p.call("lock", locked ? "unlock" : "lock", { entity_id: e.id }) }); })}</ul>` : nothing}
+    ${open.length ? html`<div class="prow"><span>${t("Open")}</span><b>${open.length}</b></div><ul style="margin-top:8px">${open.map(e => li(h.doors.includes(e) ? "mdi:door-open" : "mdi:window-open-variant", name(hass, e), t("Open"), { on: true, sub: `${e.room.name} · ${relTime(changedAt(e.state))}`, svg: h.doors.includes(e) ? "door" : "window_open", onclick: () => p.go(e.room) }))}</ul>` : nothing}
+    ${locks.length ? html`<div class="prow"><span>${t("Sloten")}</span><b>${t("tik = vergrendelen / ontgrendelen")}</b></div><ul style="margin-top:8px">${locks.map(e => { const locked = e.state?.state === "locked"; return li(locked ? "mdi:lock" : "mdi:lock-open-variant", label(p, e), locked ? t("Op slot") : t("Open"), { on: !locked, sub: `${e.room.name} · ${relTime(changedAt(e.state))}`, svg: locked ? "lock" : "lock_open", onclick: () => p.call("lock", locked ? "unlock" : "lock", { entity_id: e.id }) }); })}</ul>` : nothing}
     ${cams.length ? html`<div class="prow"><span>${t("Camera's")}</span><b>${cams.length}</b></div><div class="camgrid">${cams.map(e => html`<div class="camt" @click=${() => p.openPopup({ type: "camera", s: e.state })}>${e.state?.attributes.entity_picture ? html`<hcn-cam-snap .src=${e.state.attributes.entity_picture} .stream=${camStream(e.state)} .live=${false}></hcn-cam-snap>` : nothing}<b>${label(p, e)}</b></div>`)}</div>` : nothing}
     ${pop.pending ? nothing : html`<button class="klink" style="margin-top:16px" @click=${() => p.goPath("__beveiliging__")}>${t("Beveiligingspagina openen")}</button>`}`);
 }
@@ -313,7 +314,7 @@ export function gardenPopup(p, wrap, li, modes) {
   const c = gardenCfg(p), zones = (c.zones || []).map(id => st(p, id)).filter(Boolean), on = zones.filter(zoneOn), next = st(p, c.next), rain = st(p, c.rain);
   return wrap(t("Tuin"), on.length ? tn(on.length, "{n} zone aan", "{n} zones aan") : t("Uit"), t("tik op een zone om te starten of stoppen"), html`
     ${on.length ? modes([{ label: t("Alles uit"), go: () => on.forEach(s => zoneToggle(p, s.entity_id)) }], "n2") : nothing}
-    <ul>${zones.map(s => li(zoneOn(s) ? "mdi:water" : "mdi:water-outline", cardCfg(p, s.entity_id).name || s.attributes.friendly_name, zoneOn(s) ? t("Aan") : t("Uit"), { on: zoneOn(s), sub: sinceText(s.last_changed), onclick: () => zoneToggle(p, s.entity_id) }))}
+    <ul>${zones.map(s => li(zoneOn(s) ? "mdi:water" : "mdi:water-outline", cardCfg(p, s.entity_id).name || s.attributes.friendly_name, zoneOn(s) ? t("Aan") : t("Uit"), { on: zoneOn(s), sub: sinceText(changedAt(s)), onclick: () => zoneToggle(p, s.entity_id) }))}
       ${next ? li("mdi:calendar-clock", t("Volgende beurt"), next.attributes.device_class === "timestamp" && !isNaN(new Date(next.state)) ? new Date(next.state).toLocaleString(locale(), timeOpts({ weekday: "short", hour: "2-digit", minute: "2-digit" })) : next.state, { onclick: () => p.moreInfo(next.entity_id) }) : nothing}
       ${rain ? li("mdi:weather-rainy", t("Regen vandaag"), `${rain.state} ${rain.attributes.unit_of_measurement || "mm"}`, { onclick: () => p.moreInfo(rain.entity_id) }) : nothing}</ul>`);
 }

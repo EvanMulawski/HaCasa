@@ -6,6 +6,7 @@ import { TICKER_KINDS } from "./bell.js";
 import { html, nothing } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { icon, isOn, unavailable, num, relTime, shortDate, domain, atHome, labelClick, localDate } from "./util.js";
+import { changedAt } from "./changed.js";
 import { name, deviceName } from "./model.js";
 import { mlibHelp } from "./integrations/medialib.js";
 import { muSpeakers, muPlaylists } from "./integrations/musiclib.js";
@@ -364,19 +365,19 @@ export function renderPopup(p, pop) {
           ${range(t("Verzadiging"), Math.round(hs[1] || 0), v => set({ hs_color: [hs[0], v] }))}` : nothing}
         ${ct ? html`<div class="prow"><span>${t("Kleurtemperatuur")}</span><b>${kelvin ? kelvin + " K" : "–"}</b><input type="range" class="ct" min=${kmin} max=${kmax} .value=${String(kelvin || kmin)} @change=${e => set({ color_temp_kelvin: +e.target.value })}></div>` : nothing}
         ${ct ? modes([{ label: t("Warm"), on: !inColor && kelvin && kelvin < 3200, go: () => set({ color_temp_kelvin: Math.max(kmin, 2700) }) }, { label: t("Neutraal"), on: !inColor && kelvin >= 3200 && kelvin < 4800, go: () => set({ color_temp_kelvin: 4000 }) }, { label: t("Koel"), on: !inColor && kelvin >= 4800, go: () => set({ color_temp_kelvin: Math.min(kmax, 5500) }) }], "n3") : nothing}
-        <ul>${li("mdi:history", on ? t("Aan sinds") : t("Uit sinds"), relTime(s.last_changed))}${s.attributes.brightness ? li("mdi:brightness-6", t("Helderheid"), `${pct}%`) : nothing}</ul>`);
+        <ul>${li("mdi:history", on ? t("Aan sinds") : t("Uit sinds"), relTime(changedAt(s)))}${s.attributes.brightness ? li("mdi:brightness-6", t("Helderheid"), `${pct}%`) : nothing}</ul>`);
     }
     case "strip": {
       const st = pop.st;
       return wrap(roomName, (p.config.cards || {})[st.id]?.name || (hass.devices?.[st.device]?.name_by_user || hass.devices?.[st.device]?.name || t("Stekkerdoos")), t("{n} van {m} aan", { n: st.switches.filter(e => isOn(hass.states[e.id])).length, m: st.switches.length }), html`
         ${modes([{ label: t("Alles aan"), go: () => p.call("switch", "turn_on", { entity_id: st.switches.map(e => e.id) }) }, { label: t("Alles uit"), go: () => p.call("switch", "turn_off", { entity_id: st.switches.map(e => e.id) }) }], "n2")}
-        <ul>${st.switches.map(e => { const s = hass.states[e.id]; return li((p.config.cards || {})[e.id]?.icon || "mdi:power-socket-eu", label(p, e), isOn(s) ? t("Aan") : unavailable(s) ? t("Onbereikbaar") : t("Uit"), { on: isOn(s), sub: s?.attributes?.current_power_w ? `${s.attributes.current_power_w} W` : relTime(s?.last_changed), onclick: () => p.call("switch", "toggle", { entity_id: e.id }) }); })}</ul>`);
+        <ul>${st.switches.map(e => { const s = hass.states[e.id]; return li((p.config.cards || {})[e.id]?.icon || "mdi:power-socket-eu", label(p, e), isOn(s) ? t("Aan") : unavailable(s) ? t("Onbereikbaar") : t("Uit"), { on: isOn(s), sub: s?.attributes?.current_power_w ? `${s.attributes.current_power_w} W` : relTime(changedAt(s)), onclick: () => p.call("switch", "toggle", { entity_id: e.id }) }); })}</ul>`);
     }
     case "switch": {
       const s = hass.states[pop.e.id], on = isOn(s), d = pop.e.id.split(".")[0];
       return wrap(roomName, label(p, pop.e), on ? t("Aan") : t("Uit"), html`
         ${(go => go ? modes([{ label: on ? t("Uitschakelen") : t("Inschakelen"), on, go }], "n2") : nothing)(guardSwitch(p, [pop.e.id], label(p, pop.e), () => p.call(d === "input_boolean" ? "input_boolean" : d === "fan" ? "fan" : "switch", "toggle", { entity_id: pop.e.id })))}
-        <ul>${li("mdi:history", on ? t("Aan sinds") : t("Uit sinds"), relTime(s.last_changed))}${s.attributes.current_power_w ? li("mdi:flash-outline", t("Verbruik"), `${s.attributes.current_power_w} W`) : nothing}</ul>`);
+        <ul>${li("mdi:history", on ? t("Aan sinds") : t("Uit sinds"), relTime(changedAt(s)))}${s.attributes.current_power_w ? li("mdi:flash-outline", t("Verbruik"), `${s.attributes.current_power_w} W`) : nothing}</ul>`);
     }
     case "fan": {
       const s = hass.states[pop.e.id], on = isOn(s), pct = num(s.attributes.percentage), presets = s.attributes.preset_modes || [];
@@ -385,21 +386,21 @@ export function renderPopup(p, pop) {
         ${modes([{ label: on ? t("Uitschakelen") : t("Inschakelen"), on, go: () => call("toggle") }], "n2")}
         ${pct != null ? range(t("Snelheid"), pct, v => call("set_percentage", { percentage: v })) : nothing}
         ${presets.length ? modes(presets.slice(0, 4).map(m => ({ label: m, on: s.attributes.preset_mode === m, go: () => call("set_preset_mode", { preset_mode: m }) })), presets.length < 4 ? "n" + presets.length : "") : nothing}
-        <ul>${li("mdi:history", on ? t("Aan sinds") : t("Uit sinds"), relTime(s.last_changed))}${s.attributes.oscillating != null ? li("mdi:arrow-oscillating", t("Oscilleren"), s.attributes.oscillating ? t("Aan") : t("Uit"), { on: s.attributes.oscillating, onclick: () => call("oscillate", { oscillating: !s.attributes.oscillating }) }) : nothing}</ul>`);
+        <ul>${li("mdi:history", on ? t("Aan sinds") : t("Uit sinds"), relTime(changedAt(s)))}${s.attributes.oscillating != null ? li("mdi:arrow-oscillating", t("Oscilleren"), s.attributes.oscillating ? t("Aan") : t("Uit"), { on: s.attributes.oscillating, onclick: () => call("oscillate", { oscillating: !s.attributes.oscillating }) }) : nothing}</ul>`);
     }
     case "lock": {
       const s = hass.states[pop.e.id], locked = s.state === "locked";
       const call = svc => p.call("lock", svc, { entity_id: pop.e.id });
       return wrap(roomName, label(p, pop.e), locked ? t("Vergrendeld") : s.state === "unlocked" ? t("Ontgrendeld") : s.state, html`
         ${modes([{ label: t("Vergrendelen"), on: locked, go: () => call("lock") }, { label: t("Ontgrendelen"), on: s.state === "unlocked", go: () => call("unlock") }], "n2")}
-        <ul>${li("mdi:history", t("Laatst gewijzigd"), relTime(s.last_changed))}${s.attributes.changed_by ? li("mdi:account-outline", t("Door"), s.attributes.changed_by) : nothing}</ul>`);
+        <ul>${li("mdi:history", t("Laatst gewijzigd"), relTime(changedAt(s)))}${s.attributes.changed_by ? li("mdi:account-outline", t("Door"), s.attributes.changed_by) : nothing}</ul>`);
     }
     case "vacuum": {
       const s = hass.states[pop.e.id], batt = num(s.attributes.battery_level), cleaning = s.state === "cleaning";
       const call = svc => p.call("vacuum", svc, { entity_id: pop.e.id });
       return wrap(roomName, label(p, pop.e), { cleaning: t("Aan het stofzuigen"), docked: t("In het dock"), idle: t("Klaar"), paused: t("Gepauzeerd"), returning: t("Keert terug"), error: t("Fout") }[s.state] || s.state, html`
         ${modes([{ label: cleaning ? t("Pauze") : t("Start"), on: cleaning, go: () => call(cleaning ? "pause" : "start") }, { label: t("Stop"), go: () => call("stop") }, { label: t("Dock"), go: () => call("return_to_base") }, { label: t("Zoek"), go: () => call("locate") }])}
-        <ul>${batt != null ? li(batt < 20 ? "mdi:battery-20" : "mdi:battery", t("Batterij"), `${batt}%`) : nothing}${s.attributes.fan_speed ? li("mdi:fan", t("Zuigkracht"), s.attributes.fan_speed) : nothing}${li("mdi:history", t("Laatst gewijzigd"), relTime(s.last_changed))}</ul>`);
+        <ul>${batt != null ? li(batt < 20 ? "mdi:battery-20" : "mdi:battery", t("Batterij"), `${batt}%`) : nothing}${s.attributes.fan_speed ? li("mdi:fan", t("Zuigkracht"), s.attributes.fan_speed) : nothing}${li("mdi:history", t("Laatst gewijzigd"), relTime(changedAt(s)))}</ul>`);
     }
     case "humidifier": {
       const s = hass.states[pop.e.id], on = isOn(s), target = num(s.attributes.humidity), cur = num(s.attributes.current_humidity), ms = s.attributes.available_modes || [];
@@ -416,7 +417,7 @@ export function renderPopup(p, pop) {
       return wrap(roomName, label(p, pop.e), coverText(s), html`
         ${modes([{ label: t("Open"), go: () => call("open_cover") }, { label: t("Stop"), go: () => call("stop_cover") }, { label: t("Dicht"), go: () => call("close_cover") }, { label: t("Half"), go: () => call("set_cover_position", { position: 50 }) }])}
         ${pos != null ? range(t("Positie"), pos, v => call("set_cover_position", { position: v })) : nothing}
-        <ul>${li("mdi:history", t("Laatst bewogen"), relTime(s.last_changed))}</ul>`);
+        <ul>${li("mdi:history", t("Laatst bewogen"), relTime(changedAt(s)))}</ul>`);
     }
     case "climate": {
       const s = hass.states[pop.s.entity_id];
@@ -441,7 +442,7 @@ export function renderPopup(p, pop) {
       const batt = (pop.room || p.room)?.ents.battery.find(b => b.reg.device_id && b.reg.device_id === pop.e.reg.device_id);
       if (pop.history === undefined) p.loadHistory(pop);
       return wrap(roomName, label(p, pop.e), pop.kind === "motion" ? (on ? t("Beweging") : t("Geen beweging")) : on ? t("Open") : t("Dicht"), html`
-        <ul>${li("mdi:history", t("Laatst gewijzigd"), relTime(s.last_changed))}${batt ? li("mdi:battery", t("Batterij"), `${batt.state.state}%`) : nothing}</ul>
+        <ul>${li("mdi:history", t("Laatst gewijzigd"), relTime(changedAt(s)))}${batt ? li("mdi:battery", t("Batterij"), `${batt.state.state}%`) : nothing}</ul>
         <div class="prow" style="margin-top:18px"><span>${t("Laatste 24 uur")}</span><b>${pop.history?.filter?.(r => r.s === "on").length ?? "…"}×</b></div>
         ${pop.history === undefined || pop.history === null && !pop.loaded ? html`<div class="skel" aria-label=${t("Laden…")}><i class="tl"></i></div>` : timeline(pop.history, pop.kind)}`);
     }
@@ -466,7 +467,7 @@ export function renderPopup(p, pop) {
         return wrap(roomName, title, st.label, html`
           ${btns.length ? modes(btns, "n2") : nothing}
           ${st.progress != null && ["running", "waiting"].includes(st.st) ? html`<div class="pbar" style="margin-top:14px;height:6px;border-radius:3px;background:var(--hc-fill-4);overflow:hidden"><i style="display:block;height:100%;width:${Math.max(0, Math.min(100, st.progress))}%;background:var(--hc-ink)"></i></div>` : nothing}
-          <ul>${prog ? li("mdi:playlist-play", t("Programma"), prog, { onclick: () => p.moreInfo(a.program.id) }) : nothing}${st.progress != null && st.st !== "off" ? li("mdi:progress-clock", t("Voortgang"), `${Math.round(st.progress)}%`, { onclick: () => p.moreInfo(a.progress.id) }) : nothing}${st.end ? li("mdi:clock-end", t("Klaar om"), st.end.toLocaleTimeString(locale(), timeOpts()), { sub: left(st.end), onclick: () => p.moreInfo((a.finish || a.remain).id) }) : nothing}${st.doneAt ? li("mdi:check", t("Klaar sinds"), relTime(st.doneAt.toISOString())) : nothing}${door ? li("mdi:door", t("Deur"), door === "open" ? t("Open") : door === "locked" ? t("Vergrendeld") : t("Dicht"), { on: door === "open", onclick: () => p.moreInfo(a.door.id) }) : nothing}${(a.extra || []).map(x => { const s = hass.states[x.id]; return li("mdi:toggle-switch-outline", (s?.attributes.friendly_name || x.id).replace(title, "").trim() || x.id, isOn(s) ? t("Aan") : t("Uit"), { on: isOn(s), onclick: () => p.call("switch", "toggle", { entity_id: x.id }) }); })}${(a.flags || []).map(x => { const s = hass.states[x.id]; return li("mdi:information-variant", (s?.attributes.friendly_name || x.id).replace(title, "").trim() || x.id, unavailable(s) ? "–" : isOn(s) ? t("Aan") : t("Uit"), { on: isOn(s), onclick: () => p.moreInfo(x.id) }); })}${a.wd ? washDataRows(p, a, st, li) : nothing}${li("mdi:information-outline", t("Status"), fmt(a.op) || "–", { sub: relTime(hass.states[a.op.id]?.last_changed), onclick: () => p.moreInfo(a.op.id) })}</ul>`);
+          <ul>${prog ? li("mdi:playlist-play", t("Programma"), prog, { onclick: () => p.moreInfo(a.program.id) }) : nothing}${st.progress != null && st.st !== "off" ? li("mdi:progress-clock", t("Voortgang"), `${Math.round(st.progress)}%`, { onclick: () => p.moreInfo(a.progress.id) }) : nothing}${st.end ? li("mdi:clock-end", t("Klaar om"), st.end.toLocaleTimeString(locale(), timeOpts()), { sub: left(st.end), onclick: () => p.moreInfo((a.finish || a.remain).id) }) : nothing}${st.doneAt ? li("mdi:check", t("Klaar sinds"), relTime(st.doneAt.toISOString())) : nothing}${door ? li("mdi:door", t("Deur"), door === "open" ? t("Open") : door === "locked" ? t("Vergrendeld") : t("Dicht"), { on: door === "open", onclick: () => p.moreInfo(a.door.id) }) : nothing}${(a.extra || []).map(x => { const s = hass.states[x.id]; return li("mdi:toggle-switch-outline", (s?.attributes.friendly_name || x.id).replace(title, "").trim() || x.id, isOn(s) ? t("Aan") : t("Uit"), { on: isOn(s), onclick: () => p.call("switch", "toggle", { entity_id: x.id }) }); })}${(a.flags || []).map(x => { const s = hass.states[x.id]; return li("mdi:information-variant", (s?.attributes.friendly_name || x.id).replace(title, "").trim() || x.id, unavailable(s) ? "–" : isOn(s) ? t("Aan") : t("Uit"), { on: isOn(s), onclick: () => p.moreInfo(x.id) }); })}${a.wd ? washDataRows(p, a, st, li) : nothing}${li("mdi:information-outline", t("Status"), fmt(a.op) || "–", { sub: relTime(changedAt(hass.states[a.op.id])), onclick: () => p.moreInfo(a.op.id) })}</ul>`);
       }
       const ps = hass.states[a.power.id];
       return wrap(roomName, cfg.name || (hass.devices?.[a.device]?.name_by_user || hass.devices?.[a.device]?.name || t("Apparaat")), st.label, html`
@@ -480,7 +481,7 @@ export function renderPopup(p, pop) {
       const needsCode = svc => !!s.attributes.code_format && (svc === "alarm_disarm" || s.attributes.code_arm_required !== false);
       const call = svc => needsCode(svc) ? p.openPopup({ ...pop, pending: svc, code: "" }) : p.call("alarm_control_panel", svc, { entity_id: s.entity_id });
       const blockers = [...home.doorsOpen, ...home.windowsOpen];
-      return wrap(t("Alarm"), lbl[s.state] || s.state, s.attributes.changed_by ? t("Laatst gewijzigd door {by}, {t}", { by: s.attributes.changed_by, t: relTime(s.last_changed) }) : relTime(s.last_changed), pop.pending ? keypad(p, pop) : html`
+      return wrap(t("Alarm"), lbl[s.state] || s.state, s.attributes.changed_by ? t("Laatst gewijzigd door {by}, {t}", { by: s.attributes.changed_by, t: relTime(changedAt(s)) }) : relTime(changedAt(s)), pop.pending ? keypad(p, pop) : html`
         ${modes([{ label: t("Uit"), on: s.state === "disarmed", go: () => call("alarm_disarm") }, { label: t("Thuis"), on: s.state === "armed_home", go: () => call("alarm_arm_home") }, { label: t("Weg"), on: s.state === "armed_away", go: () => call("alarm_arm_away") }, { label: t("Nacht"), on: s.state === "armed_night", go: () => call("alarm_arm_night") }])}
         ${blockers.length ? html`<ul>${blockers.map(e => li("mdi:door-open", name(hass, e), t("Open"), { sub: e.room?.name, svg: "door" }))}</ul>` : nothing}`);
     }
@@ -493,7 +494,7 @@ export function renderPopup(p, pop) {
     case "doors": case "windows": {
       const list = pop.type === "doors" ? [...home.doors, ...home.windows] : home.windows, open = list.filter(e => isOn(e.state)), isDoor = e => home.doors.includes(e);
       return wrap(pop.type === "doors" ? (home.windows.length && home.doors.length ? t("Deuren & ramen") : home.doors.length ? t("Deuren") : t("Ramen")) : t("Ramen"), open.length ? t("{n} open", { n: open.length }) : t("Alles dicht"), t("{n} met sensor", { n: list.length }), html`
-        <ul>${list.map(e => li(isDoor(e) ? "mdi:door" : "mdi:window-closed-variant", name(hass, e), isOn(e.state) ? t("Open") : t("Dicht"), { on: isOn(e.state), sub: `${e.room.name} · ${relTime(e.state?.last_changed)}`, svg: isDoor(e) ? "door" : "window", onclick: () => p.go(e.room) }))}</ul>`);
+        <ul>${list.map(e => li(isDoor(e) ? "mdi:door" : "mdi:window-closed-variant", name(hass, e), isOn(e.state) ? t("Open") : t("Dicht"), { on: isOn(e.state), sub: `${e.room.name} · ${relTime(changedAt(e.state))}`, svg: isDoor(e) ? "door" : "window", onclick: () => p.go(e.room) }))}</ul>`);
     }
     case "lights": return lightsPopup(p, UI());
     case "pilllist": {   // a status pill with tap "Lijst": its entities, each opening its own popup, and an optional button for all
@@ -514,7 +515,7 @@ export function renderPopup(p, pop) {
         <ul>${home.waste.map((w, i) => li("mdi:trash-can-outline", html`<i class="dot" style="background:${binColor(w)}"></i>${w.label}`, wasteWhen(w), { on: i === 0, sub: w.days > 7 && w.date ? localDate(w.date).toLocaleDateString(locale(), { weekday: "long" }) : "" }))}</ul>`);
     case "people":
       return wrap(t("Wie is thuis"), t("{n} van {m}", { n: home.home, m: home.persons.length }), home.persons.filter(atHome).map(s => s.attributes.friendly_name).join(", ") || t("Niemand thuis"), html`
-        <ul>${home.persons.map(s => li("mdi:account-outline", s.attributes.friendly_name, atHome(s) ? t("Thuis") : s.state === "not_home" ? t("Weg") : s.state, { on: atHome(s), sub: personTravel(p, s) || relTime(s.last_changed), img: s.attributes.entity_picture || null }))}</ul>`);
+        <ul>${home.persons.map(s => li("mdi:account-outline", s.attributes.friendly_name, atHome(s) ? t("Thuis") : s.state === "not_home" ? t("Weg") : s.state, { on: atHome(s), sub: personTravel(p, s) || relTime(changedAt(s)), img: s.attributes.entity_picture || null }))}</ul>`);
     case "weather": return weatherPopup(p, pop, UI());
     case "defaults": {
       const def = DEFAULT_TYPES.find(x => x.type === pop.ctype); if (!def) return nothing;
@@ -601,7 +602,7 @@ export function renderPopup(p, pop) {
           ${li("mdi:open-in-new", t("Openen in Home Assistant"), "", { sub: s.entity_id, onclick: () => { p.popup = null; p.moreInfo(s.entity_id); } })}</ul>`
         : pop.form ? cardForm(p, pop)
         : html`${haPlayer ? html`<ha-camera-stream class="stream" .hass=${hass} .stateObj=${s} controls muted></ha-camera-stream>` : src ? html`<img class="stream" src=${src} alt="" @error=${() => { if (!pop.imgErr && p.popup === pop) p.popup = { ...pop, imgErr: true }; }}>` : html`<div class="sub">${t("Geen beeld beschikbaar")}</div>`}
-          <div class="sub" style="margin-top:10px">${s.state === "recording" ? t("Neemt op") : s.state === "streaming" ? t("Live") : t("Inactief")} · ${relTime(s.last_changed)}${pop.by ? " · " + t("geopend door {by}", { by: pop.by }) : ""}</div>
+          <div class="sub" style="margin-top:10px">${s.state === "recording" ? t("Neemt op") : s.state === "streaming" ? t("Live") : t("Inactief")} · ${relTime(changedAt(s))}${pop.by ? " · " + t("geopend door {by}", { by: pop.by }) : ""}</div>
           ${evIds.length ? html`<div class="prow" style="margin-top:18px"><span>${t("Beweging laatste 24 uur")}</span><b>${pop.events ? pop.events.length + "×" : "…"}</b></div>${pop.events ? timeline(pop.events, "motion") : nothing}` : nothing}`;
       return html`<div class="popup wide"><h2>${label(p, { id: s.entity_id, state: s })} ${hbtns(p, pop)}</h2>${body}</div>`;
     }
@@ -703,7 +704,7 @@ export function renderPopup(p, pop) {
     case "value": {
       const s = hass.states[pop.e.id] || pop.e.state, v = num(s?.state), unit = s?.attributes?.unit_of_measurement || "";
       return wrap(roomName, label(p, pop.e), unavailable(s) ? t("Onbereikbaar") : v != null ? `${s.state} ${unit}`.trim() : (s?.state || ""), html`
-        <ul>${li("mdi:history", t("Laatst gewijzigd"), relTime(s?.last_changed))}${s?.attributes?.device_class ? li("mdi:tag-outline", t("Soort"), s.attributes.device_class.replace(/_/g, " ")) : nothing}</ul>`);
+        <ul>${li("mdi:history", t("Laatst gewijzigd"), relTime(changedAt(s)))}${s?.attributes?.device_class ? li("mdi:tag-outline", t("Soort"), s.attributes.device_class.replace(/_/g, " ")) : nothing}</ul>`);
     }
     case "more":
       return wrap(t("Meer"), t("Overzichten"), t("Pagina's die niet bij een kamer horen"), html`
