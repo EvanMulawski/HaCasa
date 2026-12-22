@@ -2076,5 +2076,9 @@ export default {
   "plak het rapport in het veld Diagnostics; er wordt niets vanzelf verstuurd": "collez le rapport dans le champ Diagnostics ; rien n'est envoyé automatiquement",
   "{n} camera": "{n} caméra",
   "{n} camera's": "{n} caméras",
+  "Bewerken uitschakelen": "Désactiver la modification",
+  "Wie hier aangevinkt is, kan niets aan het dashboard veranderen: geen instellingen, geen bewerkmodus, geen kaart- of pagina-instellingen. Bedienen werkt gewoon.": "Les personnes cochées ici ne peuvent rien modifier au tableau de bord : pas de réglages, pas de mode édition, pas de réglages de carte ou de page. L’utilisation reste la même.",
+  "Gebruikers laden…": "Chargement des utilisateurs…",
+  "dit ben jij; jezelf kun je niet uitsluiten": "c’est vous ; vous ne pouvez pas vous bloquer vous-même",
   "getint als de pil uit is, gevuld als hij oplicht": "teintée quand la pastille est éteinte, remplie quand elle s'allume",
 };

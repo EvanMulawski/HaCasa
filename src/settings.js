@@ -251,6 +251,15 @@ const toTop = p => requestAnimationFrame(() => { const c = p.shadowRoot?.querySe
 /** the tab ids before 3.2, should anything still set one */
 const OLD_TABS = { algemeen: "look", paginas: "rooms", kamers: "rooms", meer: "rooms", startpagina: "home", acties: "home", standaard: "dev", meldingen: "dev", modi: "dev", media: "conn", agenda: "conn", energie: "conn", templates: "cards", kaarten: "cards" };
 
+/** Back-up en info → Bewerken uitschakelen (admins, settings per person): one row per person, ticked = editing off for them
+ *  (lock.js). Your own row stays off: switching off your own editing would leave you without these settings */
+function noEditRows(p, d, set) {
+  const list = d.noEdit || [], me = p.hass.user?.id, all = p._people || [];
+  if (!all.length) return fdiv(t("Gebruikers laden…"), nothing);
+  const flip = (id, on) => { const next = on ? [...new Set([...list, id])] : list.filter(x => x !== id); set("noEdit", next.length ? next : undefined); };
+  return all.map(u => field(u.name, check(list.includes(u.id) && u.id !== me, v => flip(u.id, v), u.id === me), u.id === me ? t("dit ben jij; jezelf kun je niet uitsluiten") : u.admin ? t("beheerder") : ""));
+}
+
 export function renderSettings(p) {
   // with settings per person, someone who isn't an admin doesn't see what belongs to the whole house (profiles.js);
   // an admin sees it marked, because it changes the dashboard of everyone
@@ -500,6 +509,7 @@ export function renderSettings(p) {
         ${fdiv(t("Installatiehulp"), go(t("Opnieuw starten"), () => { if (dirty && !confirm(t("Wijzigingen niet opgeslagen. Toch sluiten?"))) return; forgetDraft(p); p.chgOpen = false; p.leaveSettings(); p.go(null); p.openPopup({ type: "wizard", step: 0 }); }), t("opnieuw doorlopen; wijzigt alleen wat je invult"))}
         ${p.hashMode ? nothing : fdiv(t("Startpagina van HA"), p.isSystemDefault ? html`<button class="on" disabled>${t("Startpagina voor iedereen (ingesteld door een beheerder)")}</button>` : html`<button class=${p.isDefault ? "on" : ""} @click=${() => p.setDefault(!p.isDefault)}>${p.isDefault ? t("HaCasa Nova is de startpagina") : t("Maak HaCasa Nova de startpagina")}</button>`, t("Home Assistant opent dan met dit panel (per gebruiker)"))}`)}
       ${grp(t("Hulp bij een probleem"), () => diagRows(p, fdiv))}
+      ${split && admin ? grp(t("Bewerken uitschakelen"), () => noEditRows(p, d, set), { foot: t("Wie hier aangevinkt is, kan niets aan het dashboard veranderen: geen instellingen, geen bewerkmodus, geen kaart- of pagina-instellingen. Bedienen werkt gewoon.") }) : nothing}
       ${grp(t("Opnieuw beginnen"), () => fdiv(t("Alles herstellen"), html`<button class="danger" @click=${() => { if (confirm(t("Alle HaCasa-instellingen van deze gebruiker wissen en terug naar de standaard?"))) p.resetSettings(); }}>${t("Herstellen")}</button>`, t("wist alle HaCasa-instellingen van deze gebruiker")))}`,
   };
 

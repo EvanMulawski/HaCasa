@@ -7,6 +7,7 @@ import { html, nothing } from "lit";
 import { t } from "./i18n.js";
 import { vpSmall, relTime } from "./util.js";
 import { anyIco, inkIco } from "./cards.js";
+import { locked } from "./lock.js";
 
 /** the kinds of messages a notification line knows, for the page settings */
 export const TICKER_KINDS = () => ({ home: { update: t("HaCasa-updates"), energy: t("Energie"), waste: t("Afval"), agenda: t("Agenda"), notifications: t("Meldingen"), attention: t("Aandacht"), doors: t("Open deuren"), weather: t("Weer"), modes: t("Modi"), appliances: t("Huishoudapparaten") }, room: { lights: t("Lampen"), doors: t("Open deuren/ramen"), motion: t("Beweging"), media: t("Media"), battery: t("Batterij laag"), appliances: t("Huishoudapparaten") } });
@@ -50,10 +51,10 @@ const row = (p, x, i) => {
   const go = x.tap && (() => { p.tdrop = null; x.tap(); });
   const body = html`<span class="bi">${x.uicon ? anyIco(x.uicon) : inkIco(x.icon)}</span><span class="bt"><b>${x.title || x.text}</b>${x.title ? html`<small>${x.text}${x.since ? ` · ${relTime(x.since)}` : ""}</small>` : nothing}</span>`;
   return html`<div class=${open ? "brow open" : "brow"}>${go ? html`<button class="bm" @click=${go}>${body}</button>` : html`<div class="bm">${body}</div>`}
-      ${kind ? html`<button class="bo" title=${t("Opties")} aria-label=${`${t("Opties")}: ${x.title || x.text}`} aria-expanded=${open} @click=${() => { p._bmenu = open ? null : key; p.requestUpdate(); }}><ha-icon icon="mdi:dots-horizontal"></ha-icon></button>` : nothing}</div>
+      ${kind && (x.now || !locked(p)) ? html`<button class="bo" title=${t("Opties")} aria-label=${`${t("Opties")}: ${x.title || x.text}`} aria-expanded=${open} @click=${() => { p._bmenu = open ? null : key; p.requestUpdate(); }}><ha-icon icon="mdi:dots-horizontal"></ha-icon></button>` : nothing}</div>
     ${open ? html`<div class="bopt">
       ${x.now ? html`<button @click=${() => hide(p, x.bid)}><ha-icon icon="mdi:eye-off-outline"></ha-icon><span>${t("Deze verbergen")}<small>${t("komt terug als het weer gebeurt")}</small></span></button>` : nothing}
-      <button @click=${() => kindOff(p, x.k, x.room)}><ha-icon icon="mdi:bell-off-outline"></ha-icon><span>${t("Niet meer tonen: {what}", { what: kind })}<small>${x.room ? (x.k === "forgot" ? t("weer aan te zetten bij deze kamer, onder Dynamisch") : t("weer aan te zetten bij deze kamer, onder Meldingenregel")) : x.k === "forgot" ? t("weer aan te zetten bij de startpagina, onder Dynamisch") : t("weer aan te zetten bij de startpagina, onder Meldingenregel")}</small></span></button></div>` : nothing}`;
+      ${locked(p) ? nothing : html`<button @click=${() => kindOff(p, x.k, x.room)}><ha-icon icon="mdi:bell-off-outline"></ha-icon><span>${t("Niet meer tonen: {what}", { what: kind })}<small>${x.room ? (x.k === "forgot" ? t("weer aan te zetten bij deze kamer, onder Dynamisch") : t("weer aan te zetten bij deze kamer, onder Meldingenregel")) : x.k === "forgot" ? t("weer aan te zetten bij de startpagina, onder Dynamisch") : t("weer aan te zetten bij de startpagina, onder Meldingenregel")}</small></span></button>`}</div>` : nothing}`;
 };
 export const bellRows = (p, { now, info, room = [], roomName }) => html`${[[t("Nu"), now], [roomName, room], [t("Goed om te weten"), info]].map(([title, list]) => list.length ? html`<h4>${title}</h4><div class="brows">${list.map((x, i) => row(p, x, i))}</div>` : nothing)}`;
 

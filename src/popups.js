@@ -37,6 +37,7 @@ import { defaultsForm, DEFAULT_TYPES } from "./defaults.js";
 import { LANGUAGES } from "./i18n.js";
 import { fetchHistory } from "./extras2.js";
 import { washDataButtons, washDataRows } from "./integrations/washdata.js";
+import { locked } from "./lock.js";
 import { actionCardEditor, addPopup, hiddenPopup, canEdit, isBuiltin, TPL_ASK, groupCandidates, hoursLabel, addKey } from "./edit.js";
 import { wasteList } from "./waste.js";
 import { binColor } from "./waste-art.js";
@@ -67,7 +68,7 @@ const cardKeyOf = (p, pop) => {
   return id && keys.includes(id) ? id : PANEL_POPUPS.includes(pop.type) && keys.includes(pop.type) ? pop.type : null;
 };
 /** popups that get the ⋯ menu: an entity, or a card on the page */
-const hasMenu = (p, pop) => pop.type !== "cardcfg" && !pop.adding && !!(entityOf(pop) || cardKeyOf(p, pop));
+const hasMenu = (p, pop) => !locked(p) && pop.type !== "cardcfg" && !pop.adding && !!(entityOf(pop) || cardKeyOf(p, pop));
 /** header buttons: ⋯ (card options) when the popup belongs to an entity or a card, and close */
 const hbtns = (p, pop) => html`<span class="hb">${hasMenu(p, pop) ? html`<button class=${pop.menu ? "on" : ""} title=${t("Opties")} @click=${ev => { ev.stopPropagation(); p.openPopup({ ...pop, menu: !pop.menu, form: false }); }}><ha-icon icon="mdi:dots-horizontal"></ha-icon></button>` : nothing}<button data-close title=${t("Sluiten")}><ha-icon icon="mdi:close" data-close></ha-icon></button></span>`;
 /** the ••• menu: a dropdown under the button (desktop) or a sheet at the bottom (phone), outside .popup so its scroll box can't clip it */
@@ -341,7 +342,7 @@ function haCamPlayer(p) {
 /** what the More menu offers: edit this page, the overview pages, the user's own links, Home Assistant and settings (popup and phone drawer) */
 export const moreItems = p => [
   ...(canEdit(p) && p.page === "sensoren" ? [{ label: t("Sensoren bewerken"), sub: t("sensoren toevoegen of verbergen"), icon: "mdi:pencil-outline", wide: true, action: () => p.openPopup({ type: "sensorPageSettings" }) }] : []),
-  ...(canEdit(p) && !p.page && !p.settings ? [{ label: p.room ? t("Kamer bewerken") : t("Startpagina bewerken"), sub: t("kaarten toevoegen, verbergen en ordenen"), icon: "mdi:pencil-outline", wide: true, action: () => p.startEdit(p.room?.id || "home") }] : []), ...Object.entries(PAGES).filter(([k]) => !libHidden(p, k)).map(([k, v]) => ({ key: k, label: t(v.label), sub: t(v.sub), icon: v.icon, path: "__" + k + "__" })), ...(p.config.more || []), { label: t("Home Assistant"), sub: t("Instellingen"), icon: "mdi:cog-outline", path: "/config" }, { label: t("Profiel"), sub: t("gebruiker en thema"), icon: "mdi:account-circle-outline", path: "/profile" }, { key: "settings", label: t("HaCasa instellingen"), sub: t("kamers, kaarten, foto's"), icon: "mdi:tune", path: "__settings__" }];
+  ...(canEdit(p) && !p.page && !p.settings ? [{ label: p.room ? t("Kamer bewerken") : t("Startpagina bewerken"), sub: t("kaarten toevoegen, verbergen en ordenen"), icon: "mdi:pencil-outline", wide: true, action: () => p.startEdit(p.room?.id || "home") }] : []), ...Object.entries(PAGES).filter(([k]) => !libHidden(p, k)).map(([k, v]) => ({ key: k, label: t(v.label), sub: t(v.sub), icon: v.icon, path: "__" + k + "__" })), ...(p.config.more || []), { label: t("Home Assistant"), sub: t("Instellingen"), icon: "mdi:cog-outline", path: "/config" }, { label: t("Profiel"), sub: t("gebruiker en thema"), icon: "mdi:account-circle-outline", path: "/profile" }, ...(locked(p) ? [] : [{ key: "settings", label: t("HaCasa instellingen"), sub: t("kamers, kaarten, foto's"), icon: "mdi:tune", path: "__settings__" }])];
 
 const ONE_ENTITY = ["switch", "fan", "lock", "vacuum", "humidifier", "cover", "climate", "sensor"];
 export function renderPopup(p, pop) {
@@ -588,7 +589,7 @@ export function renderPopup(p, pop) {
             <button class="on" @click=${() => p.savePreset(r, { id: editing?.id || Date.now().toString(36), name: (d.name ?? editing?.name) || t("Scène"), icon: (d.icon ?? editing?.icon) || undefined, states: editing ? editing.states : snapshot(p, r) })}>${t("Opslaan")}</button>
             <button @click=${() => p.openPopup({ type: "presets", roomId: r.id, manage: pop.manage })}>${t("Annuleren")}</button></div></div>`
         : html`${list.length ? html`<ul>${list.map(pr => li(pr.icon || "mdi:lightbulb-group-outline", pr.name, pop.manage ? t("Bewerken") : t("Activeren"), { on: !pop.manage && presetMatches(p, pr), sub: t("{n} van {m} lampen aan", { n: Object.values(pr.states).filter(v => v.on).length, m: Object.keys(pr.states).length }), onclick: () => pop.manage ? p.openPopup({ ...pop, form: true, edit: pr.id }) : applyPreset(p, pr) }))}</ul>` : html`<div class="sub" style="margin-top:14px">${t("Nog geen lichtscènes voor deze kamer. Zet de lampen zoals je ze wilt en sla die stand op.")}</div>`}
-          <div class="modes ${list.length ? "n3" : "n2"}"><button class="on" @click=${() => p.openPopup({ ...pop, form: true, edit: null, draft: null })}>${t("+ Huidige stand")}</button>${list.length ? html`<button class=${pop.manage ? "on" : ""} @click=${() => p.openPopup({ ...pop, manage: !pop.manage })}>${pop.manage ? t("Klaar") : t("Bewerken")}</button>` : nothing}${list.length ? html`<button data-close>${t("Sluiten")}</button>` : html`<button data-close>${t("Sluiten")}</button>`}</div>
+          ${locked(p) ? html`<div class="modes"><button data-close>${t("Sluiten")}</button></div>` : html`<div class="modes ${list.length ? "n3" : "n2"}"><button class="on" @click=${() => p.openPopup({ ...pop, form: true, edit: null, draft: null })}>${t("+ Huidige stand")}</button>${list.length ? html`<button class=${pop.manage ? "on" : ""} @click=${() => p.openPopup({ ...pop, manage: !pop.manage })}>${pop.manage ? t("Klaar") : t("Bewerken")}</button>` : nothing}${list.length ? html`<button data-close>${t("Sluiten")}</button>` : html`<button data-close>${t("Sluiten")}</button>`}</div>`}
           ${pop.manage && list.length ? html`<ul>${list.map(pr => li("mdi:content-save-outline", pr.name, t("Overschrijven"), { sub: t("met de huidige lampstand"), onclick: () => p.savePreset(r, { ...pr, states: snapshot(p, r) }) }))}${list.map(pr => li("mdi:delete-outline", pr.name, t("Verwijderen"), { onclick: () => p.deletePreset(r, pr.id) }))}</ul>` : nothing}`;
       return wrap(r.name, t("Lichtscènes"), list.length ? t("{n} opgeslagen · tik = activeren", { n: list.length }) : t("Opgeslagen lampstanden voor deze kamer"), body);
     }

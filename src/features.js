@@ -3,6 +3,7 @@ import { t, locale } from "./i18n.js";
 import { html, nothing } from "lit";
 import { SUFFIX, VERSION, domain, isOn, unavailable, can, MEDIA, quiet } from "./util.js";
 import { pressDir, anyIco } from "./cards.js";
+import { locked } from "./lock.js";
 
 /* ---------- quick actions (home view) ---------- */
 export const QUICK_TYPES = () => ({ scene: t("Scène"), script: t("Script"), entity: t("Schakelen"), lights_off: t("Alle lampen uit"), media_off: t("Media uit") });
@@ -97,7 +98,7 @@ export function presetCard(p, r) {
   return html`<div class="card scenes presets" ${pressDir(p, { tap: () => p.openPopup({ type: "presets", roomId: r.id }) })}>
     <div class="n">${t("Lichtscènes")}</div>
     <div class="s">${list.map(pr => html`<button class=${presetMatches(p, pr) ? "on" : ""} title=${pr.name} @click=${ev => { ev.stopPropagation(); applyPreset(p, pr); }}>${anyIco(pr.icon || "mdi:lightbulb-group-outline")}</button>`)}
-      <button class="add" title=${t("Huidige stand opslaan")} @click=${ev => { ev.stopPropagation(); p.openPopup({ type: "presets", roomId: r.id, form: true }); }}><ha-icon icon="mdi:plus"></ha-icon></button></div>
+      ${locked(p) ? nothing : html`<button class="add" title=${t("Huidige stand opslaan")} @click=${ev => { ev.stopPropagation(); p.openPopup({ type: "presets", roomId: r.id, form: true }); }}><ha-icon icon="mdi:plus"></ha-icon></button>`}</div>
   </div>`;
 }
 

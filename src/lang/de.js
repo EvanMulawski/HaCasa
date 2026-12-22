@@ -2207,5 +2207,9 @@ export default {
   "Aan de slag": "Los geht's",
   "HaCasa Nova {v} is geïnstalleerd, maar deze browser houdt de oude versie vast. Wis de cache van de browser of de app.": "HaCasa Nova {v} ist installiert, aber dieser Browser hält an der alten Version fest. Leere den Cache des Browsers oder der App.",
   "Bijgewerkt naar HaCasa Nova {v}": "Auf HaCasa Nova {v} aktualisiert",
+  "Bewerken uitschakelen": "Bearbeiten deaktivieren",
+  "Wie hier aangevinkt is, kan niets aan het dashboard veranderen: geen instellingen, geen bewerkmodus, geen kaart- of pagina-instellingen. Bedienen werkt gewoon.": "Wer hier angehakt ist, kann am Dashboard nichts ändern: keine Einstellungen, kein Bearbeitungsmodus, keine Karten- oder Seiteneinstellungen. Bedienen funktioniert wie gewohnt.",
+  "Gebruikers laden…": "Benutzer werden geladen…",
+  "dit ben jij; jezelf kun je niet uitsluiten": "das bist du; dich selbst kannst du nicht aussperren",
   "getint als de pil uit is, gevuld als hij oplicht": "getönt, solange die Pille aus ist, gefüllt, wenn sie leuchtet",
 };
