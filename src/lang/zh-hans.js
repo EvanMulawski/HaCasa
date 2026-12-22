@@ -2071,4 +2071,5 @@ export default {
   "plak het rapport in het veld Diagnostics; er wordt niets vanzelf verstuurd": "将报告粘贴到 Diagnostics 字段；不会自动发送任何内容",
   "{n} camera": "{n} 个摄像头",
   "{n} camera's": "{n} 个摄像头",
+  "getint als de pil uit is, gevuld als hij oplicht": "胶囊关闭时着色，亮起时填充",
 };

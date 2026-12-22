@@ -2076,4 +2076,5 @@ export default {
   "plak het rapport in het veld Diagnostics; er wordt niets vanzelf verstuurd": "collez le rapport dans le champ Diagnostics ; rien n'est envoyé automatiquement",
   "{n} camera": "{n} caméra",
   "{n} camera's": "{n} caméras",
+  "getint als de pil uit is, gevuld als hij oplicht": "teintée quand la pastille est éteinte, remplie quand elle s'allume",
 };

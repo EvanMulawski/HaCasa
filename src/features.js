@@ -139,6 +139,7 @@ export const featureStyles = `
   .popup .plist li .pt>div{min-width:0}
   .popup .plist li .pt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .popup .plist li .pt ha-icon{--mdc-icon-size:20px;flex:none}
+  .popup .plist li .pt[style*="--pc"]>ha-icon{color:var(--pc)}
   .popup .plist li.open{border-color:var(--line-on);background:var(--hc-fill-5);border-bottom-left-radius:0;border-bottom-right-radius:0}
   .popup .plist li.ped{display:block;margin-top:-4px;padding:6px 12px 14px;background:var(--hc-fill-2);border-color:var(--line-on);border-top:0;border-top-left-radius:0;border-top-right-radius:0;font-size:13px}
   .popup .plist li.ped .f{grid-template-columns:130px 1fr}

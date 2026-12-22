@@ -1271,4 +1271,5 @@ export default {
   "plak het rapport in het veld Diagnostics; er wordt niets vanzelf verstuurd": "wklej raport w pole Diagnostics; nic nie jest wysyłane samo",
   "{n} camera": "Kamery: {n}",
   "{n} camera's": "Kamery: {n}",
+  "getint als de pil uit is, gevuld als hij oplicht": "zabarwiony, gdy wskaźnik jest wyłączony, wypełniony, gdy świeci",
 };
