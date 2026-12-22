@@ -170,7 +170,7 @@ export function buildRooms(hass, config) {
       motion: latest(ents.motion),
       motionOn: ents.motion.filter(e => !config.home?.bannerSensors || config.home.bannerSensors.includes(e.id)).some(e => isOn(e.state)),
       lights, lightsOn: lights.filter(e => isOn(e.state)).length,
-      active: activeCount(hass, { ...ents, lights }),   // things on, for the dynamic order and the count in the top bar (active.js)
+      active: activeCount(hass, { ...ents, lights }, config.cards || {}),   // things on, for the dynamic order and the count in the top bar (active.js); cards set to not count are left out
     };
   });
   const cfg = config.rooms, list0 = rooms;

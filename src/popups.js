@@ -218,9 +218,12 @@ function cardForm(p, pop) {
   const rShow = builtin || inst ? nothing : row(t("Tonen"), html`<div class="chips">${[["hideName", t("Naam")], ...(dom === "climate" ? [] : [["hideSub", t("Ondertitel")]]), ["hideState", t("Staat in de hoek")]].map(([k, l]) => html`<button class=${!draft[k] ? "on" : ""} @click=${() => upd({ [k]: draft[k] ? undefined : true })}>${l}</button>`)}${battery ? html`<button class=${draft.showBattery ? "on" : ""} @click=${() => upd({ showBattery: draft.showBattery ? undefined : true })}>${t("Batterij")}</button>` : nothing}</div>`);
   const rShowOn = row(t("Tonen op"), seg("showOn", [{ v: "all", l: t("overal"), icon: "mdi:devices" }, { v: "phone", l: t("telefoon"), icon: "mdi:cellphone" }, { v: "desktop", l: t("tablet en computer"), icon: "mdi:monitor" }], "all"), t("telefoon = de telefoonweergave, tot 900 pixels breed"));
   const rColor = dom === "light" ? opt("noColor", t("Kleur tonen"), t("kaart kleurt mee met de lamp")) : nothing;
+  // only the cards that add to "{n} on" next to the room's name (active.js): lights, plugs, fans, players, thermostats, vacuums, strips and appliances
+  const counted = ["light", "switch", "input_boolean", "fan", "humidifier", "media_player", "climate", "vacuum"].includes(dom) || appliance || id.startsWith("device:");
+  const rCount = counted ? opt("noCount", t("Meetellen bij de kamer"), t("in het aantal naast de naam van de kamer en de volgorde van de kamers")) : nothing;
   const rNight = p.config.situations && p.config.nightDim !== false ? row(t("’s Nachts"), seg("night", [{ v: "show", l: t("tonen"), icon: "mdi:weather-night" }, { v: "hide", l: t("verbergen"), icon: "mdi:eye-off-outline" }], nightDefault(id) ? "show" : "hide"), t("op de startpagina, als die ’s nachts gedimd is")) : nothing;
   // "More options" folds the less used ones. Changing a card: open when one of them is set, or when there is nothing else
-  const extra = ["hideName", "hideSub", "hideState", "showBattery", "showOn", "night", "noColor", "tap", "hold", "confirm", "measureOnly", "tplState", "tplSub", "tplFoot", "tplVisible", "visEntity"].some(k => draft[k]) || acts.length > 0;
+  const extra = ["hideName", "hideSub", "hideState", "showBattery", "showOn", "night", "noColor", "noCount", "tap", "hold", "confirm", "measureOnly", "tplState", "tplSub", "tplFoot", "tplVisible", "visEntity"].some(k => draft[k]) || acts.length > 0;
   const noteOnly = builtin && !gd && !gkey && !["ev", "garden", "todo", "people"].includes(id) && !isAgenda(id), more = pop.more ?? (!!editing && (extra || noteOnly || !!p._cfgMore));
   if (side) p._addBtn = { ok: !addWhy, go: addNow, why: addWhy, none: !!adding && needsSensor() };   // none: no card to see yet
   return html`<div class=${side ? "popup pinline sadd" : "fwrap"}>
@@ -255,6 +258,7 @@ function cardForm(p, pop) {
         ${(dom === "light" || gkind === "light") && bottom === "colors" && caps.rgb ? row(t("Kleuren"), html`<input type="text" .value=${(draft.colors || []).join(", ")} placeholder=${COLOR_EXAMPLE} @change=${e => { const l = e.target.value.split(",").map(x => x.trim()).filter(x => /^#[0-9a-f]{6}$/i.test(x)); upd({ colors: l.length ? l : undefined }); }}>`, t("hex-kleuren, gescheiden door komma's")) : nothing}
         ${side ? nothing : rColor}
         ${side ? nothing : rNight}
+        ${side ? nothing : rCount}
         ${dom === "cover" && (p.hass.states[id]?.attributes?.supported_features & 4) ? row(t("Bediening"), seg("coverCtl", [{ v: "", l: t("Beide") }, { v: "buttons", l: t("Knoppen") }, { v: "slider", l: t("Schuifregelaar") }], ""), t("knoppen: omhoog, stop en omlaag onderaan; schuifregelaar: de positie aan de rand")) : nothing}
         ${dom === "media_player" ? opt("noArt", t("Albumhoes tonen"), t("als achtergrond tijdens afspelen")) : nothing}
         ${dom === "media_player" ? row(t("Gekoppelde speler"), select(p.hass, "media_player", draft.link, v => upd({ link: v || undefined }), { empty: t("automatisch"), filter: s => s.entity_id !== id }), t("titel en hoes van deze speler, bijv. de Chromecast van dezelfde tv")) : nothing}
@@ -286,7 +290,7 @@ function cardForm(p, pop) {
       ${side ? html`${adding ? html`<div class="grp">${placeRow(p, pop, row)}</div>${!gd && !inst ? placeGrp() : nothing}` : nothing}
         <button class="morebtn" aria-expanded=${more ? "true" : "false"} @click=${() => { if (editing) p._cfgMore = !more; p.openPopup({ ...pop, more: !more }); }}><span>${t("Meer opties")}<small>${hasPress ? t("wat een tik doet, actieknoppen, wanneer hij zichtbaar is") : t("wanneer hij zichtbaar is")}</small></span><ha-icon icon=${more ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon></button>` : nothing}
       ${side && !more ? nothing : html`
-      ${side ? html`<div class="grp">${rShow}${rShowOn}${rColor}${rNight}</div>` : nothing}
+      ${side ? html`<div class="grp">${rShow}${rShowOn}${rColor}${rNight}${rCount}</div>` : nothing}
       ${hasPress ? html`<div class="grp">${sh(t("Gedrag"))}
         ${row(t("Tikken"), seg("tap", [...(canToggle ? [{ v: "toggle", l: t("schakelen") }] : []), { v: "popup", l: t("details openen") }, { v: "more", l: t("Home Assistant-dialoog") }, { v: "none", l: t("niets") }], tapDef))}
         ${dom === "switch" || (appliance && pop.a.switch) ? row(t("Alleen meten"), html`<input type="checkbox" .checked=${!!draft.measureOnly} @change=${e => upd({ measureOnly: e.target.checked || undefined })}>`, t("geen schakelknop en de kaart schakelt nooit, voor bijv. een koelkast")) : nothing}

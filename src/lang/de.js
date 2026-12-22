@@ -1204,6 +1204,8 @@ export default {
   "kamers met de meeste lampen, stekkers en spelers aan schuiven naar voren in de bovenbalk; evenveel (ook niets) gaat op alfabet": "Räume mit den meisten eingeschalteten Lichtern, Steckdosen und Playern rücken in der oberen Leiste nach vorn; bei Gleichstand (auch nichts an) alphabetisch",
   "Aantal bij de kamer": "Anzahl beim Raum",
   "hoeveel er aan staat, naast de naam van de kamer in de bovenbalk": "wie viel an ist, neben dem Namen des Raums in der oberen Leiste",
+  "Meetellen bij de kamer": "Beim Raum mitzählen",
+  "in het aantal naast de naam van de kamer en de volgorde van de kamers": "in der Anzahl neben dem Namen des Raums und in der Reihenfolge der Räume",
   "stip": "Punkt",
   "Beweging volgen": "Bewegung folgen",
   "bij beweging gaat het scherm naar die kamer, maar alleen als niemand het net gebruikt; handig op een wandtablet": "bei Bewegung wechselt der Bildschirm in diesen Raum, aber nur, wenn ihn gerade niemand benutzt; praktisch auf einem Wandtablet",

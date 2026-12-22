@@ -1244,6 +1244,8 @@ export default {
   "kamers met de meeste lampen, stekkers en spelers aan schuiven naar voren in de bovenbalk; evenveel (ook niets) gaat op alfabet": "rooms with the most lights, plugs and players on move to the front of the top bar; a tie (also nothing on) goes alphabetically",
   "Aantal bij de kamer": "Count next to the room",
   "hoeveel er aan staat, naast de naam van de kamer in de bovenbalk": "how many things are on, next to the room's name in the top bar",
+  "Meetellen bij de kamer": "Count in the room",
+  "in het aantal naast de naam van de kamer en de volgorde van de kamers": "in the count next to the room's name and in the room order",
   "stip": "dot",
   "Beweging volgen": "Follow motion",
   "bij beweging gaat het scherm naar die kamer, maar alleen als niemand het net gebruikt; handig op een wandtablet": "on motion the screen goes to that room, but only when nobody is using it; handy on a wall tablet",
