@@ -3,6 +3,7 @@
 import { ACTION_CARD_PREFIX } from "./action-card.js";
 import { loadCalendarColors } from "./calendar.js";
 import { wantedCalendars, isAgenda } from "./agenda-card.js";
+import { isStream } from "./stream-card.js";
 import { labHass, labConfig, labUpdate, labShowAll, labLayout, labLayoutDone } from "./lab.js";
 import { blurredBg, holdHass, takeHass } from "./perf.js";
 import { applyParts } from "./parts.js";
@@ -605,7 +606,7 @@ class HacasaNova extends LitElement {
   /** take a hand-added card off its page again: an add-list entry (a template instance also drops its settings), or a group / graph made for this page */
   async removeAdded(pageKey, key) {
     if (key.startsWith("group:") || key.startsWith("graph:")) { const kind = key.startsWith("group:") ? "groups" : "graphs", id = key.slice(6); await this.saveUser({ [kind]: (this.userConfig?.[kind] || this.config[kind] || []).filter(g => g.id !== id) }); await this.saveCardSettings(key, null); return; }
-    const pc = this.pageCfg(pageKey); await this.savePage(pageKey, { ...pc, add: (pc.add || []).filter(k => k !== key), keep: pc.keep?.filter(k => k !== key) }); if (key.startsWith("tpl:") || key.startsWith(ACTION_CARD_PREFIX) || isAgenda(key)) await this.saveCardSettings(key, null);
+    const pc = this.pageCfg(pageKey); await this.savePage(pageKey, { ...pc, add: (pc.add || []).filter(k => k !== key), keep: pc.keep?.filter(k => k !== key) }); if (key.startsWith("tpl:") || key.startsWith(ACTION_CARD_PREFIX) || isAgenda(key) || isStream(key)) await this.saveCardSettings(key, null);
   }
   /** template cards used to be pinned to a page (room); since 3.1 they are a library placed through edit mode: move the pins into the pages' add lists once */
   migrateTemplates() {
