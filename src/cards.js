@@ -609,7 +609,7 @@ export const camRtc = (p, id) => cardCfg(p, id).webrtc && webrtcInstalled(p.hass
 /** camera assigned to this room */
 export function roomCameraCard(p, e) {
   const s = e.state, un = unavailable(s), pic = s?.attributes?.entity_picture || null, rtc = camRtc(p, e.id);
-  return html`<div class=${classMap({ card: true, cam: !un, unavailable: un })}
+  return html`<div class=${classMap({ card: true, cam: !un, unavailable: un, ...infoCls(cardCfg(p, e.id)) })}
       ${pressDir(p, { tap: () => p.openPopup({ type: "camera", s }), hold: () => p.moreInfo(e.id) })}>
     ${(pic || rtc) && !un ? html`<hcn-cam-snap .src=${pic} .stream=${camStream(s)} .live=${!rtc && !!cardCfg(p, e.id).live} .rtc=${rtc} .hass=${rtc ? p.hass : null}></hcn-cam-snap>` : nothing}
     ${un ? ua("camera") : nothing}

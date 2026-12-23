@@ -41,4 +41,5 @@ The changes below are on top of HaCasa Nova 3.2.0.
 
 ## Fixed
 
+- **Name and subtitle options on camera cards.** Turning them off had no effect. The "State in the corner" option is gone for cameras, because a camera card has no state there: the subtitle shows it.
 - **"Since" times after a restart.** Cards showed the time Home Assistant restarted, or a device briefly dropped out, instead of when the state really changed.

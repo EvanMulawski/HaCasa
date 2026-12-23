@@ -488,6 +488,7 @@ const nova = css`
   .card.cam{grid-template-areas:"i c" ". ." "n n" "s s";grid-template-rows:max-content 1fr max-content max-content;isolation:isolate}
   .card.cam hcn-cam-snap{z-index:-1}
   .card.cam::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(14,15,17,.82),rgba(14,15,17,.35) 45%,rgba(14,15,17,0) 70%);pointer-events:none}
+  .card.cam.noname.nosub::before{display:none}   /* no text, no shade under it */
   .card.cam .n,.card.cam .s,.card.cam .i{position:relative}
   /* the text sits on the picture, never on the card colour: always white, whatever the theme or a light Classic card sets, and on a
      dark base while the snapshot loads (it used to be dark ink with a grey wash on a light theme) */
