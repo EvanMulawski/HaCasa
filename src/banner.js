@@ -8,9 +8,11 @@ import { live } from "lit/directives/live.js";
 import { icon } from "./util.js";
 import { lightBg } from "./pills.js";
 import { warningBars } from "./weather-info.js";
+import { liveAlert } from "./live-alert.js";
 
 /** motion: is there any now, text: the line about it, tap: where a tap on it goes (null = nowhere) */
 export function bottomBanner(p, { editing, motion, text, tap = null }) {
+  if (!p.preview && liveAlert(p)) return nothing;   // on the air now: that line has the bar (live-alert.js)
   const alerts = warningBars(p), open = !editing && !p.searchOpen, nobnav = p.config.phoneNav === "top";
   const body = html`<img class="ico" src=${icon("motion")} alt=""><span>${text}</span>`;
   if (!alerts.length) return html`<div class=${classMap({ banner: true, go: !!tap, nobnav, show: motion && open })} role=${tap ? "button" : nothing} @click=${() => tap?.()}>${body}</div>`;

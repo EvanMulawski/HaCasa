@@ -37,6 +37,7 @@ import { dynStyles } from "./dynamic.js";
 import { widgetStyles } from "./widgets.js";
 import { widgetSettingsStyles } from "./widget-settings.js";
 import { topbarStyles } from "./topbar.js";
+import { liveAlertStyles } from "./live-alert.js";
 import { classicStyles } from "./classic.js";
 import { novaLightStyles } from "./novalight.js";
 import { photoPickStyles } from "./photopick.js";
@@ -1245,6 +1246,7 @@ const nova = css`
   ${unsafeCSS(planesPopStyles)}
   ${unsafeCSS(planesDrawStyles)}
   ${unsafeCSS(topbarStyles)}
+  ${unsafeCSS(liveAlertStyles)}
   ${unsafeCSS(iconPickerStyles)}
   ${unsafeCSS(featureStyles)}
   ${unsafeCSS(searchStyles)}

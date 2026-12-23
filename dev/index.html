@@ -44,7 +44,7 @@
     title: "Home.", rooms: ["living_room", "kitchen", "bedroom", "dressing_room", "landing", "attic"],
     roomImage: "/images/rooms/{slug}.jpg", homeImage: img("backyard"),
     pages: { living_room: { image: img("livingroom") }, kitchen: { image: img("kitchen") }, bedroom: { image: img("lounge") }, dressing_room: { image: img("dressing") }, landing: { image: img("landing") }, attic: { image: img("office") } },
-    home: { weather: "weather.home", energy: { power: "sensor.p1_power", today: "sensor.p1_energy_today", solar: "sensor.solar_power", solarToday: "sensor.solar_energy_today", battery: "sensor.home_battery", batteryPower: "sensor.home_battery_power", price: 0.28 },
+    home: { liveAlert: { active: "binary_sensor.weather_radio_alert", name: "sensor.weather_radio_event_name", code: "sensor.weather_radio_event_code", until: "sensor.weather_radio_expires" }, weather: "weather.home", energy: { power: "sensor.p1_power", today: "sensor.p1_energy_today", solar: "sensor.solar_power", solarToday: "sensor.solar_energy_today", battery: "sensor.home_battery", batteryPower: "sensor.home_battery_power", price: 0.28 },
 
       waste: [{ entity: "sensor.waste_bio", label: "Bio" }, { entity: "sensor.waste_plastic", label: "Plastic" }, { entity: "sensor.waste_paper", label: "Paper" }] },
     more: [],

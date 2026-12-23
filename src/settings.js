@@ -271,6 +271,7 @@ export function renderSettings(p) {
   const setHome = (k, v) => set("home", { ...(d.home || {}), [k]: v });
   const setEnergy = (k, v) => setHome("energy", { ...(d.home?.energy || {}), [k]: v });
   const setBell = (k, v) => setHome("doorbell", { ...(d.home?.doorbell || {}), [k]: v });
+  const setLive = (k, v) => { const c = { ...(d.home?.liveAlert || {}), [k]: v || undefined }; setHome("liveAlert", Object.values(c).some(Boolean) ? c : undefined); };
   const setNp = (k, v) => setHome("nowPlaying", { ...(d.home?.nowPlaying || {}), [k]: v });
 
   // rooms: ordered list of selected areas + the rest
@@ -436,6 +437,11 @@ export function renderSettings(p) {
           : html`<button @click=${async () => { try { await installTimerScript(p); p.showToast(t("Script toegevoegd: plug-timers lopen nu in Home Assistant"), 4000, "ok"); } catch (e) { p.showToast(e?.body?.message || e?.message || t("Opslaan mislukt")); } }}>${t("Laat ze in Home Assistant lopen")}</button>`,
           t("zonder dit loopt een timer in de browser en stopt hij als je het paneel sluit. Plugs met een eigen countdown gebruiken die altijd")) : nothing}`)}
       ${grp(t("Bewegingsbalk"), () => motion.length ? chips(motion, d.home?.bannerSensors || null, motion.map(m => m.entity_id), l => setHome("bannerSensors", l), s => html`<small style="opacity:.6"> · ${s.room.name}</small>`) : html`<div class="hint">${t("Geen bewegingssensoren in de kamers")}</div>`, { foot: t("welke sensoren de balk onderaan tonen") })}
+      ${grp(t("Weerradio"), () => html`
+        ${field(t("Uitzending bezig"), selectDoms(hass, ["binary_sensor", "input_boolean", "sensor"], d.home?.liveAlert?.active, v => setLive("active", v), t("uit")), t("aan zolang de waarschuwing wordt uitgezonden"))}
+        ${field(t("Naam van de waarschuwing"), selectDoms(hass, ["sensor", "input_text"], d.home?.liveAlert?.name, v => setLive("name", v), t("automatisch")), t("automatisch = het attribuut event_name van de eerste entiteit"))}
+        ${field(t("Code van de waarschuwing"), selectDoms(hass, ["sensor", "input_text"], d.home?.liveAlert?.code, v => setLive("code", v), t("automatisch")), t("bijv. TOR; automatisch = het attribuut event_code"))}
+        ${field(t("Geldig tot"), selectDoms(hass, ["sensor", "input_datetime"], d.home?.liveAlert?.until, v => setLive("until", v), t("automatisch")), t("een tijdstip, niet verplicht; automatisch = het attribuut expires_utc"))}`, { foot: t("een waarschuwing die nu op de radio is (NOAA Weather Radio) neemt op elke pagina de balk onderaan over, tot de uitzending voorbij is") })}
       ${grp(t("Deurbel / camera-popup"), () => html`
         ${field(t("Camera"), select(hass, "camera", d.home?.doorbell?.camera, v => setBell("camera", v), { empty: t("uit") }))}
         ${field(t("Seconden"), number(d.home?.doorbell?.seconds ?? 30, v => setBell("seconds", v)), t("daarna sluit de popup vanzelf"))}
