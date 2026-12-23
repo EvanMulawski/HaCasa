@@ -18,6 +18,7 @@ import { liveLayer, dimOf, blurOf, washOf, flatWash } from "./livephoto.js";
 import { ROOM_PHOTO, HOME_PHOTO, homeOwn, bgList, lookOf } from "./pagebg.js";
 import { situationOf, orderBySituation, nightShown, nightAlert } from "./situation.js";
 import { warningItem } from "./weather-info.js";
+import { liveAlert, liveBanner } from "./live-alert.js";
 import { bottomBanner } from "./banner.js";
 import { buildRooms, buildHome, name } from "./model.js";
 import { activeFirst } from "./active.js";
@@ -956,7 +957,10 @@ class HacasaNova extends LitElement {
   render() {
     { setWxStyle(wxStyleOf(this.wxLook(this.lookCfg))); }
     if (!this.hass) return nothing;
+    const live = this.preview ? null : liveAlert(this);   // on every page, the settings too; there the page itself is a preview
+    this.classList.toggle("onair", !!live);
     if (this.settings && studioOn(this)) return html`${wxDefs}${renderStudio(this)}
+      ${liveBanner(this, live)}
       ${draftOffer(this)}
       ${this.toast ? html`<div class=${classMap({ toast: true, info: this.toastCls === "info", ok: this.toastCls === "ok", out: !!this.toastOut })}>${this.toastCls === "ok" ? html`<ha-icon icon="mdi:check-circle-outline"></ha-icon>` : nothing}${this.toast}</div>` : nothing}
       ${this.popup && (innerWidth <= 900 || fullPop(this.popup)) ? html`<div class="overlay" @click=${e => { if (e.target.classList.contains("overlay") || e.target.closest?.("[data-close]")) this.popup = null; }}>${this.safePopup()}</div>` : nothing}
@@ -1023,6 +1027,7 @@ class HacasaNova extends LitElement {
       ${phone && (this.config.phoneNav !== "top" || this.edit) ? this.renderBottomNav(room, isPage) : nothing}
       ${nowPlaying(this, phone)}
       ${keyed(this.settings ? "settings" : this.page || (room ? room.id : "home"), this.settings ? renderSettings(this) : lib ? this.renderLib(lib) : this.page ? renderPage(this, this.page) : room ? this.renderRoom(room) : this.renderHome(h))}
+      ${liveBanner(this, live)}
       ${this.hass.connected === false ? html`<div class="offline"><ha-icon icon="mdi:lan-disconnect"></ha-icon>${t("Geen verbinding met Home Assistant")}</div>` : nothing}
       ${draftOffer(this)}
       ${this.toast ? html`<div class=${classMap({ toast: true, info: this.toastCls === "info", ok: this.toastCls === "ok", out: !!this.toastOut })}>${this.toastCls === "ok" ? html`<ha-icon icon="mdi:check-circle-outline"></ha-icon>` : nothing}${this.toast}</div>` : nothing}

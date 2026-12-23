@@ -35,7 +35,7 @@ const LABELS = () => ({
   bgPos: t("Uitsnede"), bgMove: t("Bewegende achtergrond"), wash: t("Overlay"), washColor: t("Kleur van de overlay"), washA: t("Dekking van de overlay"), lines: t("Eigen regels"), add: t("Toegevoegde kaarten"), keep: t("Toegevoegde kaarten"), ticker: t("Meldingenregel"),
   widgets: t("Widget"), wxMobile: t("Widget op telefoon"), list: t("Op deze pagina"), auto: t("Vanzelf de juiste"), where: t("Vanzelf op"), phone: t("Ook op telefoons"),
   hideWarn: t("Weerwaarschuwing"), hideUv: t("UV-index"), hideAqi: t("Luchtkwaliteit buiten"),
-  energy: t("Energie"), calendars: t("Agenda's"), waste: t("Afval"), quick: t("Snelle acties"), doorbell: t("Deurbel / camera-popup"),
+  energy: t("Energie"), calendars: t("Agenda's"), waste: t("Afval"), quick: t("Snelle acties"), doorbell: t("Deurbel / camera-popup"), liveAlert: t("Weerradio"),
 });
 const words = k => { const s = String(k).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
 const label = k => LABELS()[k] || words(k);
@@ -48,7 +48,7 @@ const LOOK = { theme: "Uiterlijk", themeCss: "Uiterlijk", themeKeep: "Uiterlijk"
   phoneNav: "Op telefoon", bottomTabs: "Op telefoon" };
 const SAVER = { after: "Wanneer", where: "Wanneer", busy: "Wanneer", modes: "Wat er te zien is", how: "Wat er te zien is", mode: "Wat er te zien is", every: "Wat er te zien is", shuffle: "Wat er te zien is", schedule: "Wat er te zien is", overlay: "Over elke modus", wake: "Wakker worden", night: "Nacht" };
 const HOME = { attention: "Aandacht", lowBattery: "Aandacht", quick: "Snelle acties", tickerCalendars: "Regel onder de begroeting", energy: ["conn", "Energie"], calendars: ["conn", "Agenda's"], waste: ["conn", "Afval"],
-  doorbell: ["dev", "Deurbel / camera-popup"], bannerSensors: ["dev", "Bewegingsbalk"], nowPlaying: ["look", "Zwevende mediaspeler"] };
+  doorbell: ["dev", "Deurbel / camera-popup"], bannerSensors: ["dev", "Bewegingsbalk"], liveAlert: ["dev", "Weerradio"], nowPlaying: ["look", "Zwevende mediaspeler"] };
 function whereOf(path) {
   const [a, b] = path;
   if (a === "pages") return { tab: "rooms", page: b };

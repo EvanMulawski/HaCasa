@@ -1,6 +1,7 @@
 // A fake `hass` object for developing the panel outside Home Assistant.
 // A generic demo home: nine areas on three floors, five persons and a plausible set of devices per room.
 // ?planes=none | off | small | gone | jets | busy changes what flies overhead (mock-planes.js).
+// ?radio puts an alert on the air on the weather radio (live-alert.js); ?radio=RWT another event code, ?radio=off none now.
 // ?nws adds US weather alerts of every severity (nws_alerts); ?nws=1 only the first, ?nws=0 none, ?nws=off a sensor that is down.
 // Add ?lang=nl to the page URL to see the Dutch UI; ?lib adds a Jellyfin library (JellyHA, Radarr, Sonarr: mock-jellyfin.js).
 import { addJellyfin, jellyWS, jellyService, jellyApi } from "./mock-jellyfin.js";
@@ -172,6 +173,14 @@ export function makeHass(onChange) {
   add("sensor.network_throughput_out_eth0", null, "0.3", { friendly_name: "Network throughput out eth0", unit_of_measurement: "MB/s", device_class: "data_rate" });
   add("sensor.last_boot", null, new Date(Date.now() - 36 * 3600000).toISOString(), { friendly_name: "Last boot", device_class: "timestamp" });
   addPlanes(add);
+  { const radio = new URLSearchParams(location.search).get("radio"), names = { TOR: "Tornado Warning", WSW: "Winter Storm Warning", SVA: "Severe Thunderstorm Watch", SPS: "Special Weather Statement", CEM: "Civil Emergency Message", RWT: "Required Weekly Test" };
+    if (radio !== null) {
+      const code = radio === "off" ? "RWT" : radio || "TOR";
+      add("binary_sensor.weather_radio_alert", null, radio === "off" ? "off" : "on", { friendly_name: "Weather radio alert" });
+      add("sensor.weather_radio_event_code", null, code, { friendly_name: "Weather radio event code" });
+      add("sensor.weather_radio_event_name", null, names[code] || "Unknown event", { friendly_name: "Weather radio event name" });
+      add("sensor.weather_radio_expires", null, new Date(Date.now() + 45 * 6e4).toISOString(), { friendly_name: "Weather radio expires", device_class: "timestamp" });
+    } }
   { const nws = new URLSearchParams(location.search).get("nws");
     if (nws !== null) {
       const at = h => { const x = new Date(Date.now() + h * 36e5); x.setMinutes(0, 0, 0); return x.toISOString().replace(".000Z", "+00:00"); };

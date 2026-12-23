@@ -26,7 +26,7 @@ const SLOW = new Set(["sensor", "number", "input_number", "select", "input_selec
 /** is there something in this hass that can't wait? */
 function urgent(p, old, hass) {
   for (const k in hass) if (k !== "states" && hass[k] !== old[k]) return true;   // the connection, the user, areas, the theme …
-  const a = old.states, b = hass.states, bells = p.config.home?.doorbell?.triggers || []; let n = 0;
+  const a = old.states, b = hass.states, bells = [...(p.config.home?.doorbell?.triggers || []), ...Object.values(p.config.home?.liveAlert || {})]; let n = 0;
   for (const id in b) {
     n++; const was = a[id], now = b[id];
     if (was === now) continue;
