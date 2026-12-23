@@ -20,6 +20,7 @@ The changes below are on top of HaCasa Nova 3.2.0.
 ### Cameras and values
 
 - **WebRTC playback for camera cards.** Needs the [WebRTC Camera](https://github.com/AlexxIT/WebRTC) integration.
+- **Camera stream card.** Plays an existing go2rtc stream by its name, without a camera entity. Add it to a page with Add card > Camera stream. It also needs the WebRTC Camera integration.
 - **`input_number` support in the value card.** The value is shown, not changed.
 
 ### Weather alerts

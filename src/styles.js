@@ -487,6 +487,7 @@ const nova = css`
   /* camera: snapshot behind, name and state in the bottom-left over a gradient */
   .card.cam{grid-template-areas:"i c" ". ." "n n" "s s";grid-template-rows:max-content 1fr max-content max-content;isolation:isolate}
   .card.cam hcn-cam-snap{z-index:-1}
+  .card.cam>hcn-cam-rtc{position:absolute;inset:0;z-index:-1;pointer-events:none}   /* a go2rtc stream, no snapshots under it */
   .card.cam::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(14,15,17,.82),rgba(14,15,17,.35) 45%,rgba(14,15,17,0) 70%);pointer-events:none}
   .card.cam .n,.card.cam .s,.card.cam .i{position:relative}
   /* the text sits on the picture, never on the card colour: always white, whatever the theme or a light Classic card sets, and on a

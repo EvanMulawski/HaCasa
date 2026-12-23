@@ -34,6 +34,7 @@ import { headerSensorFields } from "./header-settings.js";
 import { globalKeyOf, globalCardFields } from "./card-globals.js";
 import { dragRows } from "./drag.js";
 import { isAgenda } from "./agenda-card.js";
+import { isStream, streamLabel, streamView } from "./stream-card.js";
 import { defaultsForm, DEFAULT_TYPES } from "./defaults.js";
 import { LANGUAGES } from "./i18n.js";
 import { fetchHistory } from "./extras2.js";
@@ -63,7 +64,7 @@ const UI = () => ({ wrap, li, modes, range });
 const cardKeyOf = (p, pop) => {
   if (pop.type === "group" && pop.g) return "group:" + pop.g.id;
   if (pop.type === "presets") return "presets";
-  if (pop.type === "agenda" && pop.key) return pop.key;   // which of the calendar cards it was opened from
+  if (["agenda", "stream"].includes(pop.type) && pop.key) return pop.key;   // which of the calendar cards it was opened from
   if (pop.type === "planes") return "planes";   // also opened from the landscape, on a page without the card
   const keys = p.pageCards(p.room?.id || "home").map(c => c.key), id = entityOf(pop);
   return id && keys.includes(id) ? id : PANEL_POPUPS.includes(pop.type) && keys.includes(pop.type) ? pop.type : null;
@@ -80,7 +81,7 @@ function optionsMenu(p, pop) {
   const item = (mdi, lbl, sub, go) => html`<a @click=${ev => { ev.stopPropagation(); go(); }}><ha-icon icon=${mdi}></ha-icon><span>${lbl}${sub ? html`<small>${sub}</small>` : nothing}</span></a>`;
   return html`<div class="pscrim"></div><div class="pmenu" @click=${ev => { ev.stopPropagation(); if (ev.target === ev.currentTarget) p.openPopup({ ...pop, menu: false }); }}>
     <div class="who">${anyIco(cardCfg(p, id || "").icon || pop.e?.state?.attributes?.icon || pop.g?.icon || "mdi:tune-variant")}<div><b>${id ? label(p, pop.e || { id, state: p.hass.states[id] }) : card?.label || pop.g?.name || ck}</b><small>${p.room?.name || t("Thuis")} · ${id || ck}</small></div></div>
-    ${item("mdi:tune", t("Kaart instellen"), id ? t("naam, weergave, gedrag, knoppen") : ck?.startsWith("group:") ? t("naam, onderdelen, voorwaarde") : t("voorwaarde"), settings)}
+    ${item("mdi:tune", t("Kaart instellen"), id ? t("naam, weergave, gedrag, knoppen") : ck?.startsWith("group:") ? t("naam, onderdelen, voorwaarde") : isStream(ck) ? t("streamnaam, naam, voorwaarde") : t("voorwaarde"), settings)}
     ${id ? item("mdi:open-in-new", t("Openen in Home Assistant"), id.startsWith("device:") ? t("apparaatpagina") : id, () => { p.popup = null; id.startsWith("device:") ? p.goPath(`/config/devices/device/${dev}`) : p.moreInfo(id); }) : nothing}
     ${dev && !id.startsWith("device:") ? item("mdi:chip", t("Apparaat openen"), deviceName(p.hass, dev), () => { p.popup = null; p.goPath(`/config/devices/device/${dev}`); }) : nothing}
     ${onPage ? html`<div class="sep"></div>${item("mdi:eye-off-outline", t("Verbergen op deze pagina"), t("terug te halen via Verborgen kaarten in de bewerkmodus"), () => { const pc = p.pageCfg(pageKey); p.savePage(pageKey, { ...pc, hidden: [...new Set([...(pc.hidden || []), ck])] }); p.popup = null; })}` : nothing}
@@ -205,7 +206,7 @@ function cardForm(p, pop) {
   const needsSensor = () => { const g = draft._g?.home, en = g?.energy, has = x => !!p.hass.states[x];
     return id === "energy" ? !(en ? has(en.power) || has(en.solar) : energyReady(p))
       : id === "waste" ? !(g ? wasteList(p.hass, { ...p.config.home, ...g }) : p.home.waste).length : id === "ev" ? !evReady(p) && !draft.battery : id === "garden" ? !gardenReady(p) && !draft.zones?.length : false; };
-  const addWhy = !adding ? "" : grp && !(gd.name && gd.members?.length) ? t("Geef de groep een naam en kies de onderdelen") : grf && !gd.entity ? t("Kies een sensor") : needsEnt && !draft.fields?.entity ? t("Kies een entiteit") : needsSensor() ? (id === "garden" ? t("Kies een entiteit") : t("Kies een sensor")) : "";
+  const addWhy = !adding ? "" : grp && !(gd.name && gd.members?.length) ? t("Geef de groep een naam en kies de onderdelen") : grf && !gd.entity ? t("Kies een sensor") : needsEnt && !draft.fields?.entity ? t("Kies een entiteit") : isStream(id) && !draft.stream ? t("Vul de streamnaam in") : needsSensor() ? (id === "garden" ? t("Kies een entiteit") : t("Kies een sensor")) : "";
   const addNow = async () => {
     if (addWhy || p.notLoaded()) return;
     if (side) return commitAdd(p, { id, draft, gd, adding });
@@ -228,7 +229,7 @@ function cardForm(p, pop) {
   const rNight = p.config.situations && p.config.nightDim !== false ? row(t("’s Nachts"), seg("night", [{ v: "show", l: t("tonen"), icon: "mdi:weather-night" }, { v: "hide", l: t("verbergen"), icon: "mdi:eye-off-outline" }], nightDefault(id) ? "show" : "hide"), t("op de startpagina, als die ’s nachts gedimd is")) : nothing;
   // "More options" folds the less used ones. Changing a card: open when one of them is set, or when there is nothing else
   const extra = ["hideName", "hideSub", "hideState", "showBattery", "showOn", "night", "noColor", "noCount", "tap", "hold", "confirm", "measureOnly", "tplState", "tplSub", "tplFoot", "tplVisible", "visEntity"].some(k => draft[k]) || acts.length > 0;
-  const noteOnly = builtin && !gd && !gkey && !["ev", "garden", "todo", "people"].includes(id) && !isAgenda(id), more = pop.more ?? (!!editing && (extra || noteOnly || !!p._cfgMore));
+  const noteOnly = builtin && !gd && !gkey && !["ev", "garden", "todo", "people"].includes(id) && !isAgenda(id) && !isStream(id), more = pop.more ?? (!!editing && (extra || noteOnly || !!p._cfgMore));
   if (side) p._addBtn = { ok: !addWhy, go: addNow, why: addWhy, none: !!adding && needsSensor() };   // none: no card to see yet
   return html`<div class=${side ? "popup pinline sadd" : "fwrap"}>
     ${side && !loose ? nothing : html`<div class=${loose ? "pv loose" : "pv"}>
@@ -251,7 +252,7 @@ function cardForm(p, pop) {
         ${grf ? html`${row(t("Sensor"), html`<input type="text" list="hcn-numeric" .value=${gd.entity || ""} placeholder="sensor.x" @change=${e => gupd({ entity: e.target.value || undefined })}><datalist id="hcn-numeric">${options(numericIds(p.hass))}</datalist>`)}
           ${row(t("Naam"), html`<input type="text" .value=${gd.name || ""} placeholder=${p.hass.states[gd.entity]?.attributes.friendly_name || ""} @change=${e => gupd({ name: e.target.value || undefined })}>`, t("leeg = naam van de sensor"))}
           ${row(t("Periode"), html`<div class="seg">${GRAPH_HOURS.map(n => html`<button class=${(+gd.hours || 24) === n ? "on" : ""} @click=${() => gupd({ hours: n })}>${hoursLabel(n)}</button>`)}</div>`)}` : nothing}
-        ${!builtin || isAgenda(id) || ["ev", "garden", "todo", "planes"].includes(id) ? row(t("Naam"), html`<div class="two">${inp("name", inst ? (tc?.name || "") : st?.attributes.friendly_name || (id.startsWith("device:") ? deviceName(p.hass, id.slice(7)) : ""))}${iconInput(p, draft.icon, v => upd({ icon: v }), inst ? (tc?.icon || "mdi:code-braces") : (st?.attributes.icon || "mdi:lightbulb-outline"))}</div>`, inst ? t("leeg = zoals in de template") : t("leeg = naam en icoon uit Home Assistant")) : nothing}
+        ${!builtin || isAgenda(id) || isStream(id) || ["ev", "garden", "todo", "planes"].includes(id) ? row(t("Naam"), html`<div class="two">${inp("name", inst ? (tc?.name || "") : st?.attributes.friendly_name || (id.startsWith("device:") ? deviceName(p.hass, id.slice(7)) : ""))}${iconInput(p, draft.icon, v => upd({ icon: v }), inst ? (tc?.icon || "mdi:code-braces") : isStream(id) ? "mdi:cctv" : (st?.attributes.icon || "mdi:lightbulb-outline"))}</div>`, inst ? t("leeg = zoals in de template") : isStream(id) ? t("leeg = de streamnaam; het icoon staat er tot er beeld is") : t("leeg = naam en icoon uit Home Assistant")) : nothing}
         ${inst ? html`${row(t("Entiteit"), html`<input type="text" list="hcn-entities" .value=${draft.fields?.entity || ""} placeholder="sensor.x" @change=${e => upd({ fields: { ...(draft.fields || {}), entity: e.target.value || undefined } })}>`, t("voor $entity in de templates, details (vasthouden) en schakelen"))}
           ${TPL_ASK.filter(([k]) => askList.includes(k)).map(([k, l]) => row(t(l), html`<input type="text" .value=${draft.fields?.[k] || ""} placeholder=${tc?.[k] || ""} @change=${e => upd({ fields: { ...(draft.fields || {}), [k]: e.target.value || undefined } })}>`, once ? t("Jinja, live gerenderd") : t("door de template gevraagd")))}` : nothing}
         ${dom === "binary_sensor" ? row(t("Soort"), seg("kind", [{ v: "door", l: t("Deur"), icon: "mdi:door" }, { v: "window", l: t("Raam"), icon: "mdi:window-closed-variant" }, { v: "motion", l: t("Beweging"), icon: "mdi:motion-sensor" }, { v: "binary", l: t("Algemeen"), icon: "mdi:checkbox-blank-circle-outline" }], pop.kind || "binary"), side ? "" : t("bepaalt icoon en teksten; zichtbaar na opslaan")) : nothing}
@@ -606,6 +607,7 @@ export function renderPopup(p, pop) {
       return wrap(r.name, t("Lichtscènes"), list.length ? t("{n} opgeslagen · tik = activeren", { n: list.length }) : t("Opgeslagen lampstanden voor deze kamer"), body);
     }
     case "energy": return energyPopup(p, pop, UI());
+    case "stream": return html`<div class="pw" @click=${() => { if (pop.menu) p.openPopup({ ...pop, menu: false }); }}><div class="popup wide"><h2>${streamLabel(p, pop.key)} ${hbtns(p, pop)}</h2>${streamView(p, pop.key)}</div>${pop.menu && hasMenu(p, pop) ? optionsMenu(p, pop) : nothing}</div>`;
     case "camera": {
       const s = hass.states[pop.s.entity_id] || pop.s;
       const src = camStream(s);
@@ -718,7 +720,7 @@ export function renderPopup(p, pop) {
     case "topbar": return topbarPopup(p, pop);
     case "photopick": return photoPicker(p, pop);
     case "update": return updatePopup(p, pop);
-    case "cardcfg": return wrap(roomName, p.pageCards(p.room?.id || "home").find(c => c.key === pop.key)?.label || ({ ev: t("Auto"), garden: t("Tuin"), todo: t("Lijst") })[pop.key] || pop.key, "", nothing);
+    case "cardcfg": return wrap(roomName, p.pageCards(p.room?.id || "home").find(c => c.key === pop.key)?.label || (isStream(pop.key) && t("Camerastream")) || ({ ev: t("Auto"), garden: t("Tuin"), todo: t("Lijst") })[pop.key] || pop.key, "", nothing);
     case "value": {
       const s = hass.states[pop.e.id] || pop.e.state, v = num(s?.state), unit = s?.attributes?.unit_of_measurement || "";
       return wrap(roomName, label(p, pop.e), unavailable(s) ? t("Onbereikbaar") : v != null ? `${s.state} ${unit}`.trim() : (s?.state || ""), html`

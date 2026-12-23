@@ -12,6 +12,7 @@ import { domain, num, unavailable, icon, labelClick, rectOf } from "./util.js";
 import { cardFor, homeCards, findCard, anyIco, cardCfg, actionCard, showsByItself } from "./cards.js";
 import { GRAPH_HOURS } from "./graph.js";
 import { newAgendaKey, allCalendars } from "./agenda-card.js";
+import { newStreamKey } from "./stream-card.js";
 import { iconInput } from "./iconpicker.js";
 import { options, entityIds, numericIds, serviceNames } from "./lists.js";
 import { inSide, peek, commitAdd } from "./addpanel.js";
@@ -203,6 +204,7 @@ export const CARD_TYPES = [
   { id: "fan", group: "dev", label: "Ventilator", sub: "aan/uit en snelheid", icon: "mdi:fan", match: s => domain(s.entity_id) === "fan" },
   { id: "lock", group: "dev", label: "Slot", sub: "open / op slot", icon: "mdi:lock-outline", match: s => domain(s.entity_id) === "lock" },
   { id: "camera", group: "dev", label: "Camera", sub: "beeld op de kaart", icon: "mdi:cctv", match: s => domain(s.entity_id) === "camera" },
+  { id: "stream", group: "panel", label: "Camerastream", sub: "een stream uit go2rtc, zonder camera-entiteit", icon: "mdi:cctv" },
   { id: "other", group: "dev", label: "Overig", sub: "stofzuiger, luchtbevochtiger", icon: "mdi:robot-vacuum", match: s => ["vacuum", "humidifier"].includes(domain(s.entity_id)) },
   { id: "weather", group: "panel", label: "Weer", sub: "nu en de komende dagen", icon: "mdi:weather-partly-cloudy", key: "weather" },
   { id: "agenda", group: "panel", label: "Agenda", sub: "volgende afspraken", icon: "mdi:calendar-blank-outline", key: "agenda" },
@@ -273,7 +275,7 @@ export function addPopup(p, pop) {
 
   if (step === 1) {
     const q = (pop.q || "").toLowerCase().trim(), hit = x => !q || t(x.label).toLowerCase().includes(q) || t(x.sub).toLowerCase().includes(q);
-    const pick = x => x.key ? addPanel(x.key, t(x.label)) : x.id === "actions" ? p.openPopup({ type: "actionCard", pageKey: key, back: { ...pop } }) : x.id === "group" ? newMade(p, key, "groups", { kind: "light", style: "tiles", members: [] }, t("Nieuwe groep"), { ...pop }) : x.id === "graph" ? newMade(p, key, "graphs", { hours: 24 }, t("Nieuwe grafiek"), { ...pop }) : upd({ step: 2, kind: x.id, q: "" });
+    const pick = x => x.key ? addPanel(x.key, t(x.label)) : x.id === "actions" ? p.openPopup({ type: "actionCard", pageKey: key, back: { ...pop } }) : x.id === "stream" ? p.openPopup({ type: "cardcfg", key: newStreamKey(), form: true, adding: { page: key, label: t(x.label), back: { ...pop } } }) : x.id === "group" ? newMade(p, key, "groups", { kind: "light", style: "tiles", members: [] }, t("Nieuwe groep"), { ...pop }) : x.id === "graph" ? newMade(p, key, "graphs", { hours: 24 }, t("Nieuwe grafiek"), { ...pop }) : upd({ step: 2, kind: x.id, q: "" });
     const ents = q.length < 2 ? [] : Object.values(p.hass.states).map(s => ({ s, ty: CARD_TYPES.find(x => x.match?.(s)) }))
       .filter(x => x.ty && !p.hass.entities?.[x.s.entity_id]?.hidden && ((x.s.attributes.friendly_name || "").toLowerCase().includes(q) || x.s.entity_id.includes(q)))
       .sort((a, b) => (a.s.attributes.friendly_name || "").localeCompare(b.s.attributes.friendly_name || "", locale())).slice(0, 8);

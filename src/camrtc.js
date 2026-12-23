@@ -2,6 +2,7 @@
 // The integration brings its own player, <webrtc-camera>, which picks WebRTC, MSE, HLS or MJPEG itself, reconnects, and
 // stops while the tab is hidden or the camera is scrolled out of view. This element loads that player, sets it up and
 // passes hass on. Without `controls` (on a card) it fills its box and leaves every tap to the card.
+// The camera is an `entity`, or a `stream`: the name of a stream in go2rtc, without an entity (stream-card.js).
 // Events: rtc-playing (there is a moving picture), rtc-idle (it went away again), rtc-failed (the player can't be loaded).
 const PLAYER = "webrtc-camera", FILE = "/webrtc/webrtc-camera.js";
 const FILL = "ha-card{background:none;border:0;border-radius:0;box-shadow:none}.player{background:none}.header{display:none}video{object-fit:cover}";
@@ -26,20 +27,23 @@ export class CamRtc extends HTMLElement {
   controls = false;
   set hass(h) { this._hass = h; if (this._cam) this._cam.hass = h; else this._make(); }
   get hass() { return this._hass; }
-  set entity(id) { if (id === this._entity) return; this._entity = id; this._cam?.remove(); this._cam = null; this._make(); }
+  set entity(id) { if (id === this._entity) return; this._entity = id; this._again(); }
   get entity() { return this._entity; }
+  set stream(name) { if (name === this._stream) return; this._stream = name; this._again(); }
+  get stream() { return this._stream; }
   connectedCallback() { this._make(); }   // moved or shown again: the player inside picks its stream up by itself
 
+  _again() { this._cam?.remove(); this._cam = null; this._make(); }
   _say(type) { this.dispatchEvent(new CustomEvent(type)); }
   async _make() {
-    if (this._cam || this._busy || this._bad || !this._hass || !this._entity || !this.isConnected) return;
+    if (this._cam || this._busy || this._bad || !this._hass || !(this._entity || this._stream) || !this.isConnected) return;
     this._busy = true;
     try { await loadPlayer(this._hass); } catch (e) { this._bad = true; console.warn("[hacasa-nova] WebRTC Camera did not load", e); this._say("rtc-failed"); return; } finally { this._busy = false; }
     if (!this.isConnected || this._cam) return;
     const cam = this._cam = document.createElement(PLAYER), own = this.controls;
-    cam.setConfig({ entity: this._entity, muted: true, intersection: .2, style: own ? BOX : FILL, ...(own ? {} : { digital_ptz: false }) });
+    cam.setConfig({ ...(this._stream ? { url: this._stream } : { entity: this._entity }), muted: true, intersection: .2, style: own ? BOX : FILL, ...(own ? {} : { digital_ptz: false }) });
     cam.hass = this._hass; cam.style.cssText = "display:block;height:100%";
-    this.append(cam);   // builds its <video>
+    (this.shadowRoot || this.attachShadow({ mode: "open" })).append(cam);   // builds its <video>. In a shadow root: a copy of the card or popup, made for a transition, must not start a player of its own
     if (!own) cam.video.controls = false;
     cam.video.addEventListener("playing", () => { if (cam === this._cam) this._say("rtc-playing"); });
     cam.video.addEventListener("emptied", () => { if (cam === this._cam) this._say("rtc-idle"); });

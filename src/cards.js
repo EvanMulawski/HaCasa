@@ -14,6 +14,7 @@ import { muReady, muCard } from "./integrations/musiclib.js";
 import { phoReady, phoCard } from "./integrations/photolib.js";
 import { applianceState, applianceEnd, eventDate, nextEvent } from "./extras2.js";
 import { agendaCard, isAgenda } from "./agenda-card.js";
+import { streamCard, streamLabel, isStream } from "./stream-card.js";
 import { spark } from "./extras3.js";
 import { tw } from "./motion.js";
 import { ua, napLine } from "./naps.js";
@@ -731,6 +732,7 @@ export function addedCard(p, key, pageKey) {
   if (key.startsWith("tpl:")) { const m = templateInstance(p, key); return m ? { label: m.name || t("Template"), tpl: templateCard(p, m, 0) } : null; }
   if (key.includes(".")) { const s = p.hass.states[key]; if (!s) return null; const e = { id: key, state: s, reg: p.hass.entities?.[key] || {} }; const tpl = cardFor(p, e); return tpl ? { label: label(p, e), tpl } : null; }
   if (isAgenda(key)) return p.events && (key !== "agenda" || p.home.calendars.length || cardCfg(p, key).cals) ? { label: cardCfg(p, key).name || t("Agenda"), tpl: agendaCard(p, key) } : null;
+  if (isStream(key)) return { label: streamLabel(p, key), tpl: streamCard(p, key) };
   const c = findCard(p, key, pageKey); return c ? { label: c.label, tpl: c.tpl } : null;
 }
 /** one of the panel's own cards by key: "room:<id>:<key>" for a room-bound card, else a home card or a card of any room.

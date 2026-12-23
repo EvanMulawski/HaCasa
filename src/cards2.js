@@ -11,6 +11,7 @@ import { pressDir, ico, anyIco, cardCfg, label, dot, camStream, uico, customActi
 import { name } from "./model.js";
 import { tw } from "./motion.js";
 import { isAgenda, agendaFields } from "./agenda-card.js";
+import { isStream, streamFields } from "./stream-card.js";
 import { field, select, selectDoms, text, check } from "./settings.js";
 import { keypad } from "./extras.js";
 import { AIR, airRate } from "./air-quality.js";
@@ -326,6 +327,7 @@ export function panelCardFields(p, key, draft, upd, row) {
   const hass = p.hass, W = s => ["W", "kW"].includes(s.attributes.unit_of_measurement), PCT = s => s.attributes.unit_of_measurement === "%";
   const set = (k2, v) => upd({ [k2]: (Array.isArray(v) ? v.length : v) ? v : undefined });
   if (isAgenda(key)) return agendaFields(p, key, draft, upd, row);
+  if (isStream(key)) return streamFields(p, draft, upd, row);
   if (key === "people") {
     const all = Object.values(hass.states).filter(s => domain(s.entity_id) === "person").sort((x, y) => (x.attributes.friendly_name || "").localeCompare(y.attributes.friendly_name || "")), hide = draft.hide || [];
     return row(t("Personen"), html`<div class="chips">${all.map(s => { const off = hide.includes(s.entity_id); return html`<button class=${off ? "" : "on"} title=${s.entity_id} @click=${() => set("hide", off ? hide.filter(x => x !== s.entity_id) : [...hide, s.entity_id])}>${s.attributes.friendly_name || s.entity_id}</button>`; })}</div>`, t("tik om iemand te verbergen, bijv. een gastaccount"));
