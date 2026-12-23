@@ -281,6 +281,10 @@ function cardForm(p, pop) {
               }}>${climateModeLabel(mode)}</button>`;
             })}
           </div>`, t("tik op een modus om die op de basiskaart te tonen of te verbergen")) : nothing}
+          ${(st?.attributes.hvac_modes || []).map((mode, i) => row(t("Verberg {mode}", { mode: climateModeLabel(mode) }), html`<input type="text" list="hcn-entities" .value=${draft.climateModeHide?.[mode] || ""} placeholder="input_boolean.x" @change=${e => {
+            const next = { ...(draft.climateModeHide || {}), [mode]: e.target.value.trim() || undefined };
+            upd({ climateModeHide: Object.values(next).some(Boolean) ? next : undefined });
+          }}>`, i ? "" : t("verborgen zolang deze entiteit aan is, op de kaart en in de details; leeg = altijd zichtbaar")))}
           ${row(t("Moduskleuren"), html`<input type="checkbox" .checked=${!!draft.modeColors} @change=${e => upd({ modeColors: e.target.checked || undefined })}>`, t("verwarmen rood-oranje, koelen blauw, enzovoort; uit = één kleur"))}
           ${row(t("Ruimtetemperatuur"), select(p.hass, "sensor", draft.roomTemperatureSensor, v => upd({ roomTemperatureSensor: v || undefined }), {
             empty: t("Temperatuur van de airco"),

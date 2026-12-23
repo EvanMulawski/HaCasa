@@ -375,6 +375,10 @@ export function climateModeLabel(mode) {
   return labels[mode] || mode;
 }
 
+/** card setting climateModeHide { <mode>: <entity> }: that mode is left out, here and in the details, while the entity is on
+ *  (e.g. a winter switch that hides cooling); a missing or unavailable entity hides nothing */
+const modeHiddenBy = (p, cfg, mode) => { const id = cfg.climateModeHide?.[mode]; return !!id && isOn(p.hass.states[id]); };
+
 export function climateCard(p, s, title = t("Verwarming"), detail = false) {
   if (!s) return nothing;
   const cfg = cardCfg(p, s.entity_id);
@@ -386,7 +390,7 @@ export function climateCard(p, s, title = t("Verwarming"), detail = false) {
   const cur = roomTemperature ?? num(s.attributes.current_temperature);
   const on = s.state !== "off" && !un, step = s.attributes.target_temp_step || 0.5;
   const set = (d) => ev => { ev.stopPropagation(); if (target != null) p.call("climate", "set_temperature", { entity_id: s.entity_id, temperature: +Math.max(lo, Math.min(hi, target + d)).toFixed(1) }); };
-  const modes = (s.attributes.hvac_modes || []).filter(mode => detail || (!cfg.noMode && !cfg.hiddenClimateModes?.includes(mode)));
+  const modes = (s.attributes.hvac_modes || []).filter(mode => !modeHiddenBy(p, cfg, mode) && (detail || (!cfg.noMode && !cfg.hiddenClimateModes?.includes(mode))));
   const hasRail = !un && target != null;
   const hasModes = !un && modes.length > 0;
   const MI = { off: "mdi:power", heat: "mdi:fire", cool: "mdi:snowflake", auto: "mdi:autorenew", heat_cool: "mdi:autorenew", dry: "mdi:water-percent", fan_only: "mdi:fan" };

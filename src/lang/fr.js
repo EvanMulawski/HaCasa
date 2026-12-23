@@ -1434,6 +1434,8 @@ export default {
   "Zichtbare modi": "Modes visibles",
   "tik op een modus om die op de basiskaart te tonen of te verbergen": "touchez un mode pour l'afficher ou le masquer sur la carte",
   "Moduskleuren": "Couleurs des modes",
+  "Verberg {mode}": "Masquer {mode}",
+  "verborgen zolang deze entiteit aan is, op de kaart en in de details; leeg = altijd zichtbaar": "masqué tant que cette entité est active, sur la carte et dans les détails ; vide = toujours visible",
   "verwarmen rood-oranje, koelen blauw, enzovoort; uit = één kleur": "chauffage rouge-orangé, refroidissement bleu, etc. ; désactivé = une seule couleur",
   "Ruimtetemperatuur": "Température de la pièce",
   "Temperatuur van de airco": "Température du climatiseur",

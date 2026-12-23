@@ -1425,6 +1425,8 @@ export default {
   "Zichtbare modi": "显示的模式",
   "tik op een modus om die op de basiskaart te tonen of te verbergen": "点按模式，在卡片上显示或隐藏它",
   "Moduskleuren": "模式颜色",
+  "Verberg {mode}": "隐藏{mode}",
+  "verborgen zolang deze entiteit aan is, op de kaart en in de details; leeg = altijd zichtbaar": "此实体开启时在卡片和详情中隐藏；留空 = 始终显示",
   "verwarmen rood-oranje, koelen blauw, enzovoort; uit = één kleur": "制热为橙红色，制冷为蓝色，依此类推；关闭 = 单一颜色",
   "Ruimtetemperatuur": "室内温度",
   "Temperatuur van de airco": "空调温度",

@@ -47,6 +47,8 @@ export default {
   "Ruimtetemperatuur": "Room temperature",
   "tik op een modus om die op de basiskaart te tonen of te verbergen": "Tap a mode to show or hide it on the main card",
   "Moduskleuren": "Mode colours",
+  "Verberg {mode}": "Hide {mode}",
+  "verborgen zolang deze entiteit aan is, op de kaart en in de details; leeg = altijd zichtbaar": "hidden while this entity is on, on the card and in the details; empty = always visible",
   "verwarmen rood-oranje, koelen blauw, enzovoort; uit = één kleur": "heat red-orange, cool blue, and so on; off = one colour",
   "Zichtbare modi": "Visible modes",
   "modi op de basiskaart": "Modes on the main card",
