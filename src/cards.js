@@ -178,6 +178,9 @@ function lightTint(s) {
 /* ---------- light card bottom: brightness steps, colour dots or today's usage (per-card setting "bottom") ---------- */
 const TONES = [["#ffb46e", 2700, "warm wit"], ["#fff2e0", 4000, "neutraal wit"], ["#cfe3ff", 5500, "koel wit"]];   // literal: light colour presets (content)
 const DEFAULT_COLORS = ["#ffb46e", "#f27a5c", "#7fb6ff", "#9fcf8a"];   // literal: light colour presets (content)
+export const DEFAULT_STEPS = [25, 50, 75, 100];
+/** brightness steps from what was typed or stored: whole percentages 1-100, each once, in the order given, at most six; [] = none valid */
+export const brightSteps = list => [...new Set((list || []).map(x => Math.round(parseFloat(x))).filter(x => x >= 1 && x <= 100))].slice(0, 6);
 const hex2rgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h.trim()); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : null; };
 /** what a light can do; with its card settings, dimming is off when the card says so (cfg.noDim: switch only, e.g. a lamp on a smart plug that dims badly) */
 export const lightCaps = (s, cfg) => { const m = s?.attributes?.supported_color_modes || []; return { rgb: m.some(x => ["hs", "rgb", "xy", "rgbw", "rgbww"].includes(x)), ct: m.includes("color_temp"), dim: m.some(x => x !== "onoff") && !cfg?.noDim }; };
@@ -209,8 +212,9 @@ export const lightState = s => { const on = isOn(s), a = s?.attributes || {}; re
 export function lightLane(mode, caps, cfg, st, call) {
   const act = data => ev => { ev.stopPropagation(); call(data); };
   if (mode === "steps" && caps.dim) {
-    const near = st.on ? [25, 50, 75, 100].reduce((a, b) => Math.abs(b - st.pct) < Math.abs(a - st.pct) ? b : a) : null;
-    return html`<div class="lbl steps" @click=${ev => ev.stopPropagation()}>${[25, 50, 75, 100].map(v => html`<button class=${classMap({ on: near === v })} @click=${act({ brightness_pct: v })}>${v}</button>`)}</div>`;
+    const own = brightSteps(cfg.steps), steps = own.length ? own : DEFAULT_STEPS;   // per card (cfg.steps), else the quarters
+    const near = st.on ? steps.reduce((a, b) => Math.abs(b - st.pct) < Math.abs(a - st.pct) ? b : a) : null;
+    return html`<div class=${classMap({ lbl: true, steps: true, many: steps.length > 4 })} @click=${ev => ev.stopPropagation()}>${steps.map(v => html`<button class=${classMap({ on: near === v })} @click=${act({ brightness_pct: v })}>${v}</button>`)}</div>`;
   }
   if (mode === "colors" && (caps.rgb || caps.ct)) {
     if (caps.rgb) {

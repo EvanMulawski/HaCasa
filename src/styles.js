@@ -359,6 +359,7 @@ const nova = css`
   .card .lbl>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .card .lbl.steps{display:flex;gap:4px;overflow:visible;align-items:center}
   .card .lbl.steps button{height:28px;padding:0 10px;border-radius:999px;background:var(--hc-fill-4);border:1px solid var(--line);font:inherit;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--fg-2);cursor:pointer}
+  .card .lbl.steps.many button{flex:0 1 auto;min-width:0;padding:0 7px;letter-spacing:0}   /* five or six steps of your own */
   .card .lbl.steps button.on{background:var(--hc-accent);color:var(--hc-on-accent)}
   .card .lbl.cols{display:flex;gap:6px;align-items:center;overflow:visible}
   .card .lbl.cols button{width:24px;height:24px;border-radius:50%;border:2px solid var(--hc-line-on);padding:0;cursor:pointer;flex:none}
@@ -1101,6 +1102,8 @@ const nova = css`
     .card .lbl{font-size:calc(9px * var(--hc-small-k,1));letter-spacing:1.4px;height:24px}
     .card .lbl.steps{gap:3px;overflow:hidden}
     .card .lbl.steps button{height:24px;flex:1 1 0;min-width:0;padding:0 2px;font-size:9px;letter-spacing:0;text-align:center;overflow:hidden}   /* four steps fit next to the slider */
+    .card .lbl.steps.many{gap:2px}
+    .card .lbl.steps.many button{flex:1 1 0;padding:0;font-size:8px}
     .card .lbl.cols button{width:20px;height:20px}
     .card .lbl.bars{padding-top:6px}
     .card.plug .spk{display:none}

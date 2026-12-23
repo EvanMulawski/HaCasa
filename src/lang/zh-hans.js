@@ -630,6 +630,8 @@ export default {
   "vandaag aan (uren)": "今日开启（小时）",
   "Kleuren": "颜色",
   "hex-kleuren, gescheiden door komma's": "十六进制颜色，用逗号分隔",
+  "Helderheid-stappen": "亮度档位",
+  "percentages van 1 tot 100, gescheiden door komma's; hooguit zes": "1 到 100 的百分比，用逗号分隔；最多六个",
   "balkjes per uur": "每小时柱状",
   "vandaag (uren)": "今天（小时）",
   "Batterij tonen": "显示电池",
