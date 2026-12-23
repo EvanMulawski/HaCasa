@@ -29,7 +29,7 @@ const LABELS = () => ({
   pages: t("Pagina's"), cards: t("Kaarten"), home: t("Startpagina"), topbar: t("Bovenbalk"), wxStyle: t("Weerstijl"), wxBack: t("Weerachtergrond"), wxSky: t("Weerlucht"), wxIcon: t("Weericonen"), timeFormat: t("Tijdnotatie"),
   modes: t("Modi"), photos: t("Foto's"), music: t("Muziek"), media: t("Media"), jellyfin: t("Jellyfin-account"), planes: t("Vliegtuigen"), perfMode: t("Prestatiemodus"), looks: t("Uiterlijk per apparaat"), tablet: t("Tablets"), computer: t("Computers"), dyn: t("Dynamisch"),
   fest: t("Feestdagen en seizoenen"), groups: t("Groepen"), graphs: t("Grafieken"), attention: t("Aandacht"), roomImage: t("Standaardachtergrond"), pageBg: t("Standaardachtergrond"), homeImage: t("Foto startpagina"), imageNight: t("Nachtfoto"), nightBy: t("Wisselen bij"), times: t("Per tijdstip"), bgMode: t("Soort achtergrond"), bgBlur: t("Foto vervagen"), noMotion: t("Beweging"),
-  devices: t("Apparaten"), pills: t("Statuspillen"), more: t("Meer-menu"), pageModes: t("Extra pagina's"), navMode: t("Navigatie"), phoneNav: t("Telefoon"), hideMore: t("Knop Meer"), hideSearch: t("Zoekknop"),
+  devices: t("Apparaten"), pills: t("Statuspillen"), chips: t("Eigen chips"), more: t("Meer-menu"), pageModes: t("Extra pagina's"), navMode: t("Navigatie"), phoneNav: t("Telefoon"), hideMore: t("Knop Meer"), hideSearch: t("Zoekknop"),
   image: t("Achtergrond"), greeting: t("Begroeting"), lowBattery: t("Batterij bijna leeg"), weather: t("Weer"), situations: t("Situaties"), reflect: t("Reflectie"), cardRows: t("Kaartrijen"), sideMargin: t("Zijmarges"),
   templates: t("Templatekaarten"), idleMinutes: t("Schermbeveiliging"), saver: t("Schermbeveiliging"), after: t("Starten na"), wake: t("Wakker worden"), night: t("Nacht"), overlay: t("Over elke modus"), schedule: t("Schema"), hidden: t("Verborgen kaarten"), order: t("Volgorde"), dim: t("Helderheid"),
   bgPos: t("Uitsnede"), bgMove: t("Bewegende achtergrond"), wash: t("Overlay"), washColor: t("Kleur van de overlay"), washA: t("Dekking van de overlay"), lines: t("Eigen regels"), add: t("Toegevoegde kaarten"), keep: t("Toegevoegde kaarten"), ticker: t("Meldingenregel"),
@@ -55,6 +55,7 @@ function whereOf(path) {
   if (a === "idleMinutes") return { tab: "saver", grp: "Wanneer" };
   if (a === "saver") return { tab: "saver", grp: SAVER[b] };
   if (a === "fest") return { tab: "fest" };
+  if (a === "topbar" && b === "chips") return { tab: "look", grp: "Eigen chips" };
   if (a in LOOK) return { tab: "look", grp: LOOK[a] };
   if (a === "more") return { tab: "rooms", grp: "Meer-menu" };
   if (a === "pageModes" || a === "media" && b === "off") return { tab: "rooms", grp: "Extra pagina's" };

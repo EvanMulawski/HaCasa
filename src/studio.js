@@ -48,7 +48,7 @@ function scopeBanner(p) {
 
 /** a setting (field label or group title) → the part of the page it changes, lit up while the pointer is on it */
 const HL = () => ({
-  [t("Bovenbalk")]: ".nav", [t("Titel")]: ".nav .logo", [t("Kamers in de navigatie")]: ".nav .links", [t("Kamers")]: ".nav .links", [t("Rijen kaarten")]: ".strip", [t("Zijmarges")]: ".strip", [t("Kop, titel en foto")]: ".title",
+  [t("Bovenbalk")]: ".nav", [t("Eigen chips")]: ".nav .chip", [t("Titel")]: ".nav .logo", [t("Kamers in de navigatie")]: ".nav .links", [t("Kamers")]: ".nav .links", [t("Rijen kaarten")]: ".strip", [t("Zijmarges")]: ".strip", [t("Kop, titel en foto")]: ".title",
   [t("Regel onder de begroeting")]: ".title", [t("Snelle acties")]: ".quick", [t("Bewegingsbalk")]: ".banner",
   [t("Zwevende mediaspeler")]: ".np,.npbar", [t("Op telefoon")]: ".bnav",
 });
@@ -146,6 +146,7 @@ function zoneOf(p, e) {
   const path = e.composedPath(), has = c => path.some(x => x.classList?.contains(c)), el = c => path.find(x => x.classList?.contains(c));
   if (p.sadd && !p.sadd.editing) return null;   // adding a card: a stray tap on the page must not throw it away
   if (["ecard", "etools", "overlay", "ipick", "pills", "strip", "ebar", "popup"].some(has) || has("bottom") || has("bnav")) return null;
+  if (has("chip")) return { el: el("chip"), label: t("Bovenbalk") + " → " + t("Eigen chips"), go: () => { const id = el("chip").dataset.chip; if (id) p._chipEd = { id }; jumpTo(p, "look", t("Eigen chips")); } };
   if (has("nav")) return { el: el("nav"), label: t("Bovenbalk") + " → " + t("Weergave"), go: () => jumpTo(p, "look", t("Bovenbalk")) };
   if (has("wdg") || has("wx")) return { el: el("wdg") || el("wx"), label: t("Widget"), go: () => pageGrp(p, "widget") };
   if (has("title")) return { el: el("title"), label: t("Kop en titel") + " → " + t("Pagina-instellingen"), go: () => pageGrp(p, "head") };
@@ -163,7 +164,7 @@ function zoneHover(p, e) {
   const s = st.getBoundingClientRect(), f = fr.getBoundingClientRect(), r = z.el ? z.el.getBoundingClientRect() : f;
   const l = Math.max(r.left, f.left), tp = Math.max(r.top, f.top), rt = Math.min(r.right, f.right), bt = Math.min(r.bottom, f.bottom);
   const inset = z.el ? 5 : -4;   // the whole page: inside the frame's edge
-  if (p.shl?.label !== z.label || p.shl?.y !== tp - s.top - inset) p.shl = { zone: true, label: z.label, x: l - s.left - inset, y: tp - s.top - inset, w: rt - l + inset * 2, h: bt - tp + inset * 2 };
+  if (p.shl?.label !== z.label || p.shl?.y !== tp - s.top - inset || p.shl?.x !== l - s.left - inset) p.shl = { zone: true, label: z.label, x: l - s.left - inset, y: tp - s.top - inset, w: rt - l + inset * 2, h: bt - tp + inset * 2 };
   const chip = !z.el ? { x: f.left - s.left + f.width / 2, y: f.top - s.top + f.height / 2 } : false;
   if (!!chip !== !!p.bgChip || (chip && (chip.x !== p.bgChip.x || chip.y !== p.bgChip.y))) p.bgChip = chip;
 }

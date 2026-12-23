@@ -79,6 +79,7 @@ export function makeHass(onChange) {
   add("sensor.polestar_charging_power", null, "7.2", { friendly_name: "Polestar Charging power", unit_of_measurement: "kW", device_class: "power" });
   add("binary_sensor.polestar_charging", null, "on", { friendly_name: "Polestar Charging", device_class: "battery_charging" });
   add("sensor.polestar_charge_complete", null, new Date(Date.now() + 5.5 * 3600000).toISOString(), { friendly_name: "Polestar Charge complete", device_class: "timestamp" });
+  add("input_boolean.global_tts", null, "on", { friendly_name: "Global TTS", icon: "mdi:account-voice" });
   add("switch.wallbox_charging", null, "on", { friendly_name: "Wallbox charging" });
   add("sensor.solar_power", null, "3100", { friendly_name: "Solar power", unit_of_measurement: "W", device_class: "power" });
   add("sensor.solar_energy_today", null, "14.2", { friendly_name: "Solar energy today", unit_of_measurement: "kWh", device_class: "energy", state_class: "total_increasing" });

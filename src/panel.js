@@ -49,6 +49,7 @@ import { isHidden, pressDir, label, cardCfg, APPLIANCE_ACTIVE, applianceIcon, co
 import { wxIcon, wxDefs, sky, nightAt, nightCond, condNow } from "./sky.js";
 import { attentionTimed } from "./attention.js";
 import { renderPills, pillTemplates } from "./pills.js";
+import { chipTemplates, chipsNow } from "./chips.js";
 import { iconPicker } from "./iconpicker.js";
 import { loadIconPacks } from "./iconpacks.js";
 import { quickRow, watchTriggers, presetCard, selfUpdate } from "./features.js";
@@ -232,7 +233,7 @@ class HacasaNova extends LitElement {
     this.config.templates = cards;
     const lines = Object.entries(this.config.pages || {}).flatMap(([k, pc]) => (pc.lines || []).map((l, i) => ({ id: `line:${k}:${i}`, state: l.text })));
     const overrides = Object.entries(this.config.cards || {}).filter(([, c]) => c.tplState || c.tplSub || c.tplFoot || c.tplVisible).map(([id, c]) => ({ id: "card:" + id, state: c.tplState, label: c.tplSub, foot: c.tplFoot, visible: c.tplVisible }));
-    const list = [...cards.filter(x => x.room !== "none"), ...lines, ...overrides, ...templateInstances(this), ...pillTemplates(this.config)];   // room "none" = library only, rendered per instance
+    const list = [...cards.filter(x => x.room !== "none"), ...lines, ...overrides, ...templateInstances(this), ...pillTemplates(this.config), ...chipTemplates(this.config)];   // room "none" = library only, rendered per instance
     const key = JSON.stringify(list.map(x => [x.id, x.state, x.label, x.foot, x.visible]));
     if (key === this._tplKey || !this.hass?.connection?.subscribeMessage) return;
     this._tplKey = key; (this._tplUnsubs || []).forEach(u => { try { u.then ? u.then(f => f(), () => {}) : u(); } catch {} }); this._tplUnsubs = [];
@@ -1008,7 +1009,7 @@ class HacasaNova extends LitElement {
       ${!isPage && ready && !this.idle && !this.edit && isLand(raw) && this.bgOk(bg) ? planesLayer(this, "page") : nothing}
       ${ready && !lib && !this.idle && !isLand(raw) ? festLayer(this, isPage || lookOf(this, pk)?.bgMove !== "off") : nothing}${ready && !lib && !this.idle ? festTop(this) : nothing}
       ${!isPage && ready ? this.pageWeather(room ? room.id : "home") : nothing}
-      <nav class=${classMap({ nav: true, open: this.drawer, srch: !!this.searchOpen, topnav: this.config.phoneNav === "top" })} style=${"--side:" + sideRoom(this) + "px"}>
+      <nav class=${classMap({ nav: true, open: this.drawer, srch: !!this.searchOpen, topnav: this.config.phoneNav === "top", chipped: chipsNow(this).length > 0, manychips: chipsNow(this).length > 2 })} style=${"--side:" + sideRoom(this) + "px"}>
         <a class="logo" @click=${() => this.go(null)}><span class="mark"><img class="ico logo" src=${icon("hacasa")} alt="HaCasa">${festHat(this)}</span>${brandTitle(this.config.title || t("Thuis") + ".")}</a>
         ${this.renderLinks(room, isPage)}
         ${topPills(this)}

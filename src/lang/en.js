@@ -2269,4 +2269,10 @@ export default {
   "Knop Meer": "More button", "Zoekknop": "Search button",
   "uit = geen Meer in de balk, ook niet op telefoon; de instellingen blijven bereikbaar via /-/settings achter het adres van het dashboard": "off = no More in the bar, on phones too; settings stay reachable at /-/settings after the dashboard's address",
   "uit = geen zoekknop in de balk, ook niet op telefoon": "off = no search button in the bar, on phones too",
+  "Eigen chips": "Custom chips", "Nieuwe chip": "New chip", "Chip toevoegen": "Add chip", "uitvoeren": "run", "Alleen icoon": "Icon only", "kies een entiteit": "pick an entity", "niet gevonden in Home Assistant": "not found in Home Assistant",
+  "wat de chip toont en schakelt": "what the chip shows and toggles", "leeg = de naam uit Home Assistant": "empty = the name from Home Assistant",
+  "op een telefoon toont een chip met een naam alleen het icoon, op een kleine tablet ook vanaf drie chips": "a chip that shows its name is only its icon on a phone, and on a small tablet from three chips on",
+  "vasthouden opent altijd de Home Assistant-dialoog": "holding always opens the Home Assistant dialog", "getint als de chip uit is, gevuld als hij aan is": "tinted while the chip is off, filled while it is on",
+  "een schakelaar of meting naast de klok, op elke pagina": "a switch or reading next to the clock, on every page",
+  "je eigen knoppen links van de klok: een schakelaar, scène of meting uit Home Assistant": "your own buttons left of the clock: a switch, scene or reading from Home Assistant",
 };

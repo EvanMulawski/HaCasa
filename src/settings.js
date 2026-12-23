@@ -15,6 +15,7 @@ import { labLook } from "./lab.js";
 import { LOOK_KINDS, lookKind, withLook, lookPatch, lookReset, hasOwn } from "./looks.js";
 import { domain, slug, roomSlug, SUFFIX, VERSION, labelClick } from "./util.js";
 import { topbarFields } from "./topbar.js";
+import { chipEditor, chipList } from "./chips.js";
 import { pagePanel } from "./popups.js";
 import { addOpen, addSide, addButton } from "./addpanel.js";
 import { bgEditor, bgLookFields, bgMoveField, washFields } from "./livephoto.js";
@@ -367,6 +368,8 @@ export function renderSettings(p) {
         ${field(t("Knop Meer"), check(!d.hideMore, v => set("hideMore", v ? undefined : true)), t("uit = geen Meer in de balk, ook niet op telefoon; de instellingen blijven bereikbaar via /-/settings achter het adres van het dashboard"))}
         ${field(t("Zoekknop"), check(!d.hideSearch, v => set("hideSearch", v ? undefined : true)), t("uit = geen zoekknop in de balk, ook niet op telefoon"))}
         ${topbarFields(p, tbc, setTb, field)}`, { foot: t("de naam linksboven, de kamers in het midden en de knoppen rechtsboven, naast de klok") })}
+      ${grp(t("Eigen chips"), () => INDEX ? fdiv(t("Eigen chips"), nothing, t("je eigen knoppen links van de klok: een schakelaar, scène of meting uit Home Assistant")) : html`<div class="popup pinline"><div class="ptab">${chipEditor(p, tbc, setTb, false)}</div></div>`,
+        { meta: chipList(tbc).length || "", foot: t("je eigen knoppen links van de klok: een schakelaar, scène of meting uit Home Assistant") })}
       ${grp(t("Op telefoon"), () => html`
         ${field(t("Balk op telefoon"), pills([{ v: "", l: t("onderaan") }, { v: "top", l: t("bovenaan") }], d.phoneNav, "", v => set("phoneNav", v)), t("onderaan: thuis, kamers, twee sneltoetsen en meer; bovenaan: menu- en zoekknop in de bovenbalk zoals in 3.0"))}
         ${d.phoneNav !== "top" ? [0, 1].map(i => field(t("Sneltoets {n}", { n: i + 1 }), html`<select @change=${e => { const cur = d.bottomTabs || ["sensoren", "energie"]; const next = [...cur]; next[i] = e.target.value; set("bottomTabs", next); }}><option value="" ?selected=${(d.bottomTabs || ["sensoren", "energie"])[i] === ""}>${t("geen")}</option>${Object.entries(PAGES).map(([k, v]) => html`<option value=${k} ?selected=${(d.bottomTabs || ["sensoren", "energie"])[i] === k}>${t(v.label)}</option>`)}</select>`, i === 0 ? t("pagina's in de balk onderaan, naast de kamers") : "")) : nothing}

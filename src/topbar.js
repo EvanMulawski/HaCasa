@@ -1,11 +1,12 @@
 // The pills at the top right: who is home, the alarm, Home Assistant's notifications and Assist. Each can be turned
-// off, people and alarm can point at other entities (config.topbar). Notifications and Assist open a dropdown under
+// off, people and alarm can point at other entities (config.topbar), and the user's own chips go with them (chips.js). Notifications and Assist open a dropdown under
 // their pill instead of a popup, so what you were looking at stays in view.
 import { html, nothing } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { t } from "./i18n.js";
 import { relTime, atHome, unavailable } from "./util.js";
 import { select, ofDomains } from "./settings.js";
+import { chipEditor, chipList, chipPills, chipsNow, chipStyles } from "./chips.js";
 import { bellOn, bellItems, bellRows, bellStyles, kindOn, lineInBell } from "./bell.js";
 
 const tb = p => p.config.topbar || {};
@@ -27,7 +28,7 @@ export const pillPersons = p => { const ids = tb(p).persons; return ids ? ids.ma
 export const pillAlarm = p => { const id = tb(p).alarmEntity; return id ? p.hass.states[id] || null : p.home.alarm; };
 
 /** the pills, in one group so the bar keeps its layout whichever are on */
-const TB_KEYS = ["people", "alarm", "notif", "assist"];
+const TB_KEYS = ["people", "alarm", "notif", "assist", "chips"];   // chips last: next to the clock
 /** the buttons left to right: the saved order, then any key it doesn't list yet */
 const tbOrder = c => { const o = (c.order || []).filter(k => TB_KEYS.includes(k)); return [...o, ...TB_KEYS.filter(k => !o.includes(k))]; };
 export function topPills(p) {
@@ -44,13 +45,14 @@ export function topPills(p) {
     alarm: alarm ? html`<div class=${classMap({ alarm: true, pill: true, armed, [alarmCls]: true })} @click=${ev => editing ? cfg(ev) : p.openPopup({ type: "security", entity: alarm.entity_id })}><ha-icon icon=${alarm.state === "triggered" ? "mdi:shield-alert" : alarm.state === "arming" || alarm.state === "pending" ? "mdi:shield-sync" : armed ? "mdi:shield-home" : "mdi:shield-home-outline"}></ha-icon><span class="al">${alarmLbl}</span><i></i></div>` : nothing,
     notif: bell ? html`<button class=${classMap({ npill: true, pill: true, on: drop === "notif", has: fresh > 0 })} title=${t("Meldingen")} aria-expanded=${drop === "notif"} @click=${toggle("notif")}><ha-icon icon=${fresh ? "mdi:bell-badge-outline" : "mdi:bell-outline"}></ha-icon>${fresh ? html`<b>${fresh}</b>` : notes.length ? html`<b class="rd">${notes.length}</b>` : nothing}</button>` : nothing,
     assist: c.assist ? html`<button class=${classMap({ npill: true, pill: true, on: drop === "assist" })} title=${t("Assist")} aria-expanded=${drop === "assist"} @click=${toggle("assist")}><ha-icon icon="mdi:comment-processing-outline"></ha-icon></button>` : nothing,
+    chips: chipPills(p, editing, () => { p.tdrop = null; p.openPopup({ type: "topbar" }); }),
   };
   return html`<div class=${editing ? "npills editable" : "npills"}>${tbOrder(c).map(k => parts[k])}</div>`;
 }
 
 /** room the centred room links have to leave on each side of the bar, so the pills never run into them */
 export function sideRoom(p) {
-  const c = tb(p), n = (c.people !== false && pillPersons(p).length ? 84 : 0) + (c.alarm !== false && pillAlarm(p) ? 118 : 0) + (c.notifications ? 62 : 0) + (c.assist ? 56 : 0);
+  const c = tb(p), n = (c.people !== false && pillPersons(p).length ? 84 : 0) + (c.alarm !== false && pillAlarm(p) ? 118 : 0) + (c.notifications ? 62 : 0) + (c.assist ? 56 : 0) + chipsNow(p).length * 100;
   return Math.max(220, 78 + n);
 }
 
@@ -67,8 +69,8 @@ export function topbarFields(p, tbc, setTb, row) {
     ${tbc.alarm !== false ? row(t("Welk alarm"), select(hass, "alarm_control_panel", tbc.alarmEntity, v => setTb("alarmEntity", v || undefined), { empty: t("zoals de beveiligingskaart") })) : nothing}
     ${row(t("Meldingen"), box(!!tbc.notifications, v => setTb("notifications", v || undefined)), t("de meldingen van Home Assistant, in een lijstje onder de knop. Op een telefoon staat de bel er altijd, want daar zit de meldingenregel in"))}
     ${row(t("Assist"), box(!!tbc.assist, v => setTb("assist", v || undefined)), t("praat met de assistent van Home Assistant, zoals in zijn eigen Assist-venster"))}
-    ${row(t("Volgorde"), (() => { const o = tbOrder(tbc), on = { people: tbc.people !== false, alarm: tbc.alarm !== false, notif: !!tbc.notifications, assist: !!tbc.assist };
-      const lbl = { people: [t("Wie is thuis"), "mdi:account-group-outline"], alarm: [t("Alarm"), "mdi:shield-outline"], notif: [t("Meldingen"), "mdi:bell-outline"], assist: [t("Assist"), "mdi:comment-processing-outline"] };
+    ${row(t("Volgorde"), (() => { const o = tbOrder(tbc), on = { people: tbc.people !== false, alarm: tbc.alarm !== false, notif: !!tbc.notifications, assist: !!tbc.assist, chips: chipList(tbc).some(x => !x.hidden) };
+      const lbl = { people: [t("Wie is thuis"), "mdi:account-group-outline"], alarm: [t("Alarm"), "mdi:shield-outline"], notif: [t("Meldingen"), "mdi:bell-outline"], assist: [t("Assist"), "mdi:comment-processing-outline"], chips: [t("Eigen chips"), "mdi:gesture-tap-button"] };
       const move = (i, d) => { const l = [...o]; [l[i], l[i + d]] = [l[i + d], l[i]]; setTb("order", l.join() === TB_KEYS.join() ? undefined : l); };
       return html`<div class="tbord">${o.map((k, i) => html`<span class=${on[k] ? "" : "off"}>
         <button class="mv" title=${t("Naar links")} ?disabled=${i === 0} @click=${() => move(i, -1)}><ha-icon icon="mdi:chevron-left"></ha-icon></button>
@@ -84,6 +86,7 @@ export function topbarPopup(p, pop) {
   return html`<div class="popup tbp"><h2>${t("Bewerken")}<span class="hb"><button data-close title=${t("Sluiten")}><ha-icon icon="mdi:close"></ha-icon></button></span></h2>
     <div class="big">${t("Bovenbalk")}</div><div class="sub">${t("Kies welke knoppen rechtsboven staan, naast de klok.")}</div>
     <div class="form">${topbarFields(p, d, setTb, row)}</div>
+    ${chipEditor(p, d, setTb)}
     <div class="foot"><div class="modes n2"><button class="on" @click=${save}>${t("Opslaan")}</button><button data-close>${t("Annuleren")}</button></div></div></div>`;
 }
 /** the open dropdown (or nothing), with a layer behind it that closes it */
@@ -157,7 +160,7 @@ function assistDrop(p) {
     <form @submit=${send}><input type="text" autocomplete="off" placeholder=${t("Typ een bericht")} aria-label=${t("Typ een bericht")} ?disabled=${c.busy}><button type="submit" title=${t("Versturen")} ?disabled=${c.busy}><ha-icon icon="mdi:send"></ha-icon></button></form>`;
 }
 
-export const topbarStyles = bellStyles + `
+export const topbarStyles = bellStyles + chipStyles + `
   .npills{display:flex;align-items:center;gap:8px}
   .npills>.pill{height:46px}
   .npill{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:46px;padding:0 13px;color:var(--hc-ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
