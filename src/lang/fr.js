@@ -630,6 +630,8 @@ export default {
   "vandaag aan (uren)": "durée d’allumage aujourd’hui (heures)",
   "Kleuren": "Couleurs",
   "hex-kleuren, gescheiden door komma's": "couleurs hexadécimales séparées par des virgules",
+  "Helderheid-stappen": "Paliers de luminosité",
+  "percentages van 1 tot 100, gescheiden door komma's; hooguit zes": "pourcentages de 1 à 100, séparés par des virgules ; six au maximum",
   "balkjes per uur": "barres par heure",
   "vandaag (uren)": "aujourd’hui (heures)",
   "Batterij tonen": "Afficher la batterie",

@@ -42,7 +42,7 @@ import { actionCardEditor, addPopup, hiddenPopup, canEdit, isBuiltin, TPL_ASK, g
 import { wasteList } from "./waste.js";
 import { binColor } from "./waste-art.js";
 import { wasteOutItems } from "./waste-card.js";
-import { homeCards, templateOf, pressDir, lightState, addedCard, climateCard, climateModeLabel, coverText } from "./cards.js";
+import { homeCards, templateOf, pressDir, lightState, addedCard, climateCard, climateModeLabel, coverText, brightSteps, DEFAULT_STEPS } from "./cards.js";
 import { GRAPH_HOURS, graphCard } from "./graph.js";
 import { topbarPopup } from "./topbar.js";
 import { iconInput } from "./iconpicker.js";
@@ -259,6 +259,7 @@ function cardForm(p, pop) {
         ${rDim}
         ${bottomOpts ? row(t("Onderaan"), seg("bottom", bottomOpts, bottomDef), dom === "climate" ? t("naast de doeltemperatuur; op telefoons alleen dit") : t("wat de kaart onderaan toont")) : nothing}
         ${(dom === "light" || dom === "binary_sensor") && bottom === "today" ? row(t("Weergave"), seg("todayStyle", [{ v: "", l: t("balkjes per uur") }, { v: "text", l: t("tekst") }], "")) : nothing}
+        ${(dom === "light" || gkind === "light") && bottom === "steps" && caps.dim ? row(t("Helderheid-stappen"), html`<input type="text" .value=${(draft.steps || []).join(", ")} placeholder=${DEFAULT_STEPS.join(", ")} @change=${e => { const l = brightSteps(e.target.value.split(",")); e.target.value = l.join(", "); upd({ steps: l.length ? l : undefined }); }}>`, t("percentages van 1 tot 100, gescheiden door komma's; hooguit zes")) : nothing}
         ${(dom === "light" || gkind === "light") && bottom === "colors" && caps.rgb ? row(t("Kleuren"), html`<input type="text" .value=${(draft.colors || []).join(", ")} placeholder=${COLOR_EXAMPLE} @change=${e => { const l = e.target.value.split(",").map(x => x.trim()).filter(x => /^#[0-9a-f]{6}$/i.test(x)); upd({ colors: l.length ? l : undefined }); }}>`, t("hex-kleuren, gescheiden door komma's")) : nothing}
         ${side ? nothing : rColor}
         ${side ? nothing : rNight}
