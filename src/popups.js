@@ -143,9 +143,9 @@ function cardForm(p, pop) {
   const appliance = pop.type === "appliance", canToggle = ["light", "switch", "input_boolean", "fan", "lock"].includes(dom) || (appliance && !!pop.a.switch) || !!grp;
   // what the card itself honours (cards.js): tap / hold, the template texts, and custom action buttons on the bottom line.
   // Media, climate, cover and appliance cards have their own button row, so they get no custom actions
-  const hasPress = ["light", "switch", "fan", "binary_sensor", "lock", "cover", "climate", "media_player", "sensor"].includes(dom) || appliance || !!grp;
-  const hasTpl = ["light", "switch", "fan", "binary_sensor", "lock", "sensor"].includes(dom) || appliance;
-  const hasActs = ["light", "switch", "fan", "binary_sensor", "lock", "sensor"].includes(dom) || !!grp;
+  const hasPress = ["light", "switch", "fan", "binary_sensor", "lock", "cover", "climate", "media_player", "sensor", "input_number"].includes(dom) || appliance || !!grp;
+  const hasTpl = ["light", "switch", "fan", "binary_sensor", "lock", "sensor", "input_number"].includes(dom) || appliance;
+  const hasActs = ["light", "switch", "fan", "binary_sensor", "lock", "sensor", "input_number"].includes(dom) || !!grp;
   const builtin = isBuiltin(id), inst = id.startsWith("tpl:"), once = id.startsWith("tpl:once:"), tc = once ? cur.once : inst ? templateOf(p, id) : null;   // a panel card / a template instance: settings only
   const askList = once ? ["state", "label", "visible"] : (tc?.ask || []);                                   // a one-time template edits all its texts here
   // live preview: the real card, rendered with the draft (cardCfg reads p._preview while it renders; a group or graph card reads the definition draft gd too)

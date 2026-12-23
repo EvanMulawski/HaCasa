@@ -87,8 +87,8 @@ export const inkIco = (mdi, svg) => (svg = svg || ownName(mdi) || ownFor(mdi)) ?
 export const uico =(v, mdi, svg) => v ? anyIco(v) : ico(mdi, svg);
 /** per-card user settings (name, icon, tap behaviour, hidden) */
 /* ---------- per-card behaviour: panel-wide defaults per card type, overridden per card ---------- */
-/** card type used for the defaults: entity domain, "plug" for a switch with a power meter, "appliance" for devices with a programme */
-export const cardType = (p, id) => id.startsWith("device:") ? "appliance" : id.split(".")[0];
+/** card type used for the defaults: entity domain (an input_number is a value card, like a sensor), "plug" for a switch with a power meter, "appliance" for devices with a programme */
+export const cardType = (p, id) => id.startsWith("device:") ? "appliance" : id.startsWith("input_number.") ? "sensor" : id.split(".")[0];
 export const cardCfg = (p, id) => {
   const type = cardType(p, id), dp = p._prevDef?.type === type ? p._prevDef : null;   // _prevDef: the Card defaults form's draft, while its preview renders (per-card settings left out)
   return { ...(dp ? dp.draft : (p.config.cardDefaults || {})[type] || {}), ...(dp ? {} : p._preview?.id === id ? p._preview.draft : (p.config.cards || {})[id] || {}) };   // _preview: the card form's draft, while its preview renders
@@ -647,7 +647,7 @@ export function pickAttention(list) {
 }
 
 /* ---------- home cards: [{ key, label, tpl }] so the page config can hide/reorder them ---------- */
-/* ---------- value card: a plain sensor added to a page (temperature, power, text …) ---------- */
+/* ---------- value card: a plain sensor or an input_number added to a page (temperature, power, text …) ---------- */
 const DC_LABEL = { temperature: "Temperatuur", humidity: "Vochtigheid", power: "Vermogen", energy: "Energie", battery: "Batterij", illuminance: "Licht", pressure: "Druk", voltage: "Spanning", current: "Stroom" };
 const fmtVal = v => v.toLocaleString(locale(), { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 1 });
 export function valueCard(p, e) {
@@ -675,7 +675,7 @@ export function cardFor(p, e) {
   switch (domain(e.id)) {
     case "light": return lightCard(p, e); case "switch": case "input_boolean": return switchCard(p, e); case "fan": return fanCard(p, e); case "lock": return lockCard(p, e); case "cover": return coverCard(p, e);
     case "climate": return climateCard(p, e.state, name(p.hass, e)); case "media_player": return mediaCard(p, { linked: [], ...e }); case "vacuum": return vacuumCard(p, e); case "humidifier": return humidifierCard(p, e);
-    case "camera": return roomCameraCard(p, e); case "binary_sensor": return sensorCard(p, e, kindOf(p, e)); case "sensor": return valueCard(p, e); default: return null;
+    case "camera": return roomCameraCard(p, e); case "binary_sensor": return sensorCard(p, e, kindOf(p, e)); case "sensor": case "input_number": return valueCard(p, e); default: return null;
   }
 }
 

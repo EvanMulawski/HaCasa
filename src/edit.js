@@ -18,8 +18,8 @@ import { inSide, peek, commitAdd } from "./addpanel.js";
 
 export const canEdit = p => !!p.hass?.user?.is_admin && !locked(p);
 /** entity domains that have a card */
-export const ADD_DOMAINS = ["light", "switch", "input_boolean", "fan", "lock", "cover", "climate", "media_player", "vacuum", "humidifier", "camera", "binary_sensor", "sensor"];
-const DOM_ICON = { light: "mdi:lightbulb-outline", switch: "mdi:power-socket-eu", input_boolean: "mdi:toggle-switch-outline", media_player: "mdi:speaker", cover: "mdi:window-shutter", climate: "mdi:thermostat", fan: "mdi:fan", lock: "mdi:lock-outline", vacuum: "mdi:robot-vacuum", humidifier: "mdi:air-humidifier", camera: "mdi:cctv", binary_sensor: "mdi:radiobox-marked", sensor: "mdi:gauge" };
+export const ADD_DOMAINS = ["light", "switch", "input_boolean", "fan", "lock", "cover", "climate", "media_player", "vacuum", "humidifier", "camera", "binary_sensor", "sensor", "input_number"];
+const DOM_ICON = { light: "mdi:lightbulb-outline", switch: "mdi:power-socket-eu", input_boolean: "mdi:toggle-switch-outline", media_player: "mdi:speaker", cover: "mdi:window-shutter", climate: "mdi:thermostat", fan: "mdi:fan", lock: "mdi:lock-outline", vacuum: "mdi:robot-vacuum", humidifier: "mdi:air-humidifier", camera: "mdi:cctv", binary_sensor: "mdi:radiobox-marked", sensor: "mdi:gauge", input_number: "mdi:gauge" };
 /** keys of cards the panel makes itself (not an entity, device or template instance) */
 export const isBuiltin = key => !key.includes(".") && !key.startsWith("device:") && !key.startsWith("tpl:");
 /** template fields a template can ask for when it is placed */
@@ -196,7 +196,7 @@ export const CARD_TYPES = [
   { id: "door", group: "dev", label: "Deur of raam", sub: "open / dicht, sinds wanneer", icon: "mdi:door", match: s => domain(s.entity_id) === "binary_sensor" && [...DOOR_DC, "window"].includes(dcOf(s)) },
   { id: "motion", group: "dev", label: "Beweging", sub: "laatste beweging", icon: "mdi:motion-sensor", match: s => domain(s.entity_id) === "binary_sensor" && MOTION_DC.includes(dcOf(s)) },
   { id: "binary", group: "dev", label: "Sensor aan/uit", sub: "rook, lek, contact …", icon: "mdi:radiobox-marked", match: s => domain(s.entity_id) === "binary_sensor" && ![...DOOR_DC, "window", ...MOTION_DC].includes(dcOf(s)) },
-  { id: "value", group: "dev", label: "Waarde", sub: "temperatuur, vermogen, tekst", icon: "mdi:gauge", match: s => domain(s.entity_id) === "sensor" },
+  { id: "value", group: "dev", label: "Waarde", sub: "temperatuur, vermogen, tekst", icon: "mdi:gauge", match: s => ["sensor", "input_number"].includes(domain(s.entity_id)) },
   { id: "media", group: "dev", label: "Media", sub: "speler met hoes en bediening", icon: "mdi:speaker", match: s => domain(s.entity_id) === "media_player" },
   { id: "climate", group: "dev", label: "Thermostaat", sub: "temperatuur en modus", icon: "mdi:thermostat", match: s => domain(s.entity_id) === "climate" },
   { id: "cover", group: "dev", label: "Rolluik of gordijn", sub: "open, dicht, stand", icon: "mdi:window-shutter", match: s => domain(s.entity_id) === "cover" },

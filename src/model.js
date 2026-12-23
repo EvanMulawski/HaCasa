@@ -39,7 +39,7 @@ function classify(list, config = {}, hass = {}) {
   const r = { lights: [], switches: [], strips: [], media: [], covers: [], climate: [], fans: [], locks: [], vacuums: [], humidifiers: [], scenes: [], cameras: [], appliances: [], power: [], opstate: [], doors: [], windows: [], motion: [], temp: [], hum: [], battery: [], air: [], other: [], values: [], all: list };
   for (const e of list) {
     const d = domain(e.id), dc = e.state?.attributes?.device_class, cat = e.reg.entity_category;
-    if (e.added && d === "sensor") r.values.push(e);                      // a plain sensor added by hand gets a value card (and still counts below)
+    if (e.added && (d === "sensor" || d === "input_number")) r.values.push(e);   // a plain sensor or an input_number added by hand gets a value card (and still counts below)
     if (cat === "diagnostic" || cat === "config") { if (dc === "battery") r.battery.push(e); continue; }
     if (d === "light") r.lights.push(e);
     else if (d === "switch" || d === "input_boolean") r.switches.push(e);
