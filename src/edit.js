@@ -1,4 +1,4 @@
-// Edit mode (administrators): the strip of the home view or a room shows the cards of that page with a hide (or remove,
+// Edit mode (for everyone whose editing isn't switched off, lock.js): the strip of the home view or a room shows the cards of that page with a hide (or remove,
 // for cards added by hand) button and a grip to drag it into place. Hidden cards leave the strip; a toolbar above it has
 // "Verborgen kaarten" (a popup to bring them back) and "Kaart toevoegen". Cards hidden by a condition stay, dimmed. Also the "Kaart toevoegen" popup: an entity, one of the panel's own
 // cards (or a new group / graph, configured right there), or a template card from the library with its fields filled in.
@@ -17,7 +17,7 @@ import { iconInput } from "./iconpicker.js";
 import { options, entityIds, numericIds, serviceNames } from "./lists.js";
 import { inSide, peek, commitAdd } from "./addpanel.js";
 
-export const canEdit = p => !!p.hass?.user?.is_admin && !locked(p);
+export const canEdit = p => !!p.hass?.user && !locked(p);
 /** entity domains that have a card */
 export const ADD_DOMAINS = ["light", "switch", "input_boolean", "fan", "lock", "cover", "climate", "media_player", "vacuum", "humidifier", "camera", "binary_sensor", "sensor", "input_number"];
 const DOM_ICON = { light: "mdi:lightbulb-outline", switch: "mdi:power-socket-eu", input_boolean: "mdi:toggle-switch-outline", media_player: "mdi:speaker", cover: "mdi:window-shutter", climate: "mdi:thermostat", fan: "mdi:fan", lock: "mdi:lock-outline", vacuum: "mdi:robot-vacuum", humidifier: "mdi:air-humidifier", camera: "mdi:cctv", binary_sensor: "mdi:radiobox-marked", sensor: "mdi:gauge", input_number: "mdi:gauge" };

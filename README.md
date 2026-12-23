@@ -40,6 +40,7 @@ The changes below are on top of HaCasa Nova 3.2.0.
 
 - **Leave a card out of the room count.** The card no longer adds to the number next to the room's name or affects the order of active rooms.
 - **Turn off editing for specific users.** Admins choose who can use the dashboard but not change it. Needs Home Assistant 2025.12 or newer.
+- **Page editing without an administrator account.** Holding a page title opens edit mode for everyone, so they can add, remove and reorder the cards on their own dashboard. Settings of the whole house stay with admins, and users whose editing is turned off stay locked.
 
 ## Fixed
 

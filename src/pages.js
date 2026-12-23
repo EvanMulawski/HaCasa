@@ -9,6 +9,7 @@ import { changedAt } from "./changed.js";
 import { pressDir, label, cardCfg, camStream, camRtc, infoCls, ico, anyIco, energyOf } from "./cards.js";
 import { spark } from "./extras3.js";
 import { name, deviceName } from "./model.js";
+import { locked } from "./lock.js";
 import { pendingUpdates, installUpdate } from "./features.js";
 import { pickNet, netCard, etaText } from "./extras3.js";
 import { enCfg } from "./cards2.js";
@@ -229,7 +230,7 @@ export const sensorPageDefaultIds = p => new Set(p.rooms.flatMap(r =>
 function sensors(p) {
   const low = p.config.home?.lowBattery ?? 20, filter = p.sensFilter || "all", group = p.sensGroup || "room";
   const config = p.pageCfg(SENSOR_PAGE_SETTINGS), hidden = new Set(config.hidden || []);
-  const canPick = !!p.hass.user?.is_admin, pick = canPick && !!p.pageFilter?.sensorPick;
+  const canPick = !!p.hass.user && !locked(p), pick = canPick && !!p.pageFilter?.sensorPick;
   const saving = !!p.pageFilter?.sensorSaving;
   const setPicking = patch => { p.pageFilter = { ...p.pageFilter, ...patch }; };
   const rendered = new Set();

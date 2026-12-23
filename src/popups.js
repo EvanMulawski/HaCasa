@@ -193,7 +193,7 @@ function cardForm(p, pop) {
   // adding: where the card goes (an entity from another room, or moving it in Home Assistant), and what Add still needs
   const placeGrp = () => {
     const a = adding, home = a.page === "home", where = home ? t("Startpagina") : (p.rooms.find(r => r.id === a.page)?.name || a.page), otherName = a.other ? (p.rooms.find(r => r.id === a.other)?.name || a.other) : null;
-    const set = patch => p.openPopup({ ...pop, adding: { ...a, ...patch } }), canHa = !home && canEdit(p) && !a.same && !builtin && !inst && !!p.hass.entities?.[id];   // only an entity has a room in Home Assistant, and only one with a registry entry (a YAML template sensor can do without)
+    const set = patch => p.openPopup({ ...pop, adding: { ...a, ...patch } }), canHa = !home && !!p.hass.user?.is_admin && !a.same && !builtin && !inst && !!p.hass.entities?.[id];   // only an admin may move it; only an entity has a room in Home Assistant, and only one with a registry entry (a YAML template sensor can do without)
     if (!canHa && !a.other) return nothing;
     return html`<div class="grp">${side ? nothing : sh(t("Plaatsen"))}
       ${canHa ? row(t("Waar"), html`<div class="seg">${[["hacasa", t("Alleen in HaCasa")], ["ha", t("Ruimte in Home Assistant wijzigen")]].map(([v, l]) => html`<button class=${a.place === v ? "on" : ""} @click=${() => set({ place: v })}>${l}</button>`)}</div>`,
