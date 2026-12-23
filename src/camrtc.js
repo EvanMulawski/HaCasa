@@ -37,7 +37,7 @@ export class CamRtc extends HTMLElement {
   get prefer() { return !!this._prefer; }
   connectedCallback() { this._make(); }   // moved or shown again: the player inside picks its stream up by itself
 
-  _again() { this._cam?.remove(); this._cam = null; this._make(); }
+  _again() { if (this._cam) { this._cam.remove(); this._cam = null; this._say("rtc-idle"); } this._make(); }
   _say(type) { this.dispatchEvent(new CustomEvent(type)); }
   async _make() {
     if (this._cam || this._busy || this._bad || !this._hass || !(this._entity || this._stream) || !this.isConnected) return;
