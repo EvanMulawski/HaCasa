@@ -974,7 +974,7 @@ export default {
   "Luchtkwaliteit buiten": "Outdoor air quality",
   // 3.2 settings page: seven categories, card settings on the card
   "voor deze kaart, het weer naast de begroeting en de weerpopup": "for this card, the weather next to the greeting and the weather pop-up",
-  "automatisch = KNMI via NL Weather, anders DWD; een waarschuwing staat ook vooraan in de regel onder de begroeting": "automatic = KNMI through NL Weather, otherwise DWD; a warning also leads the line under the greeting",
+  "automatisch = KNMI via NL Weather, anders DWD of NWS Alerts; een waarschuwing staat ook in de balk onderaan en vooraan in de regel onder de begroeting": "automatic = KNMI through NL Weather, otherwise DWD or NWS Alerts; a warning also shows in the bar at the bottom and leads the line under the greeting",
   "Thermostaat op de startpagina": "Thermostat on the home page",
   "automatisch = de eerste thermostaat": "automatic = the first thermostat",
   "het alarmpaneel op de beveiligingskaart": "the alarm panel on the security card",

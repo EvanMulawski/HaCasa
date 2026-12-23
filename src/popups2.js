@@ -90,7 +90,7 @@ export function weatherPopup(p, pop, ui) {
   const head = html`<div class="wxhd">${popIcon(condNow(p, w))}<div class="wt"><strong>${Math.round(num(a.temperature) ?? 0)}<sup>°</sup></strong><div><b>${condText(condNow(p, w))}</b>${feels != null ? html`<span>${t("Voelt als {v}", { v: Math.round(feels) + "°" })}</span>` : nothing}</div></div>${rainLine(rain) ? html`<p>${rainLine(rain)}</p>` : pop.loading ? html`<p>${t("Laden…")}</p>` : nothing}</div>`;
   const chance = list => list.some(f => f.precipitation_probability != null), wet = f => prob(f) ? html`<em class=${parseFloat(prob(f)) ? "" : "no"}>${prob(f)}</em>` : html`<em></em>`;
   // opened from the warning line: scroll to that part once and let it light up
-  if (pop.focus && !SCROLLED.has(pop)) { SCROLLED.add(pop); setTimeout(() => { const el = p.renderRoot.querySelector(`.popup [data-sec="${pop.focus}"]`); if (!el) return; el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("secflash"); setTimeout(() => el.classList.remove("secflash"), 1600); }, 350); }
+  if (pop.focus && !SCROLLED.has(pop)) { SCROLLED.add(pop); setTimeout(() => { const el = p.renderRoot.querySelector(`.popup [data-sec="${pop.focus}"]`); if (!el) return; el.scrollIntoView({ block: el.offsetHeight > innerHeight / 2 ? "start" : "center", behavior: "smooth" }); el.classList.add("secflash"); setTimeout(() => el.classList.remove("secflash"), 1600); }, 350); }
   return ui.wrap(t("Weer"), html`${pop.form ? nothing : html`<div class="skybg">${sky(p, w.state, "popup")}</div>`}${head}`, "", html`
     ${warnBlock(p, src)}
     ${rain?.pts.some(v => isWet(v, rain)) ? html`<div class="prow"><span>${rain.minute ? t("Komende 2 uur") : t("Komende uren")}</span><b>${rain.unit}/h</b></div>

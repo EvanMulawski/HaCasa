@@ -623,6 +623,18 @@ const nova = css`
   .banner{position:absolute;left:0;right:0;bottom:0;padding:17px 20px;text-align:center;font-size:12px;text-transform:uppercase;letter-spacing:2px;font-weight:700;background:var(--hc-fill-3);backdrop-filter:blur(var(--hc-blur));-webkit-backdrop-filter:blur(var(--hc-blur));border-top:1px solid var(--line);display:flex;justify-content:center;align-items:center;gap:10px;transform:translateY(100%);transition:transform .5s var(--ease);z-index:4}
   .banner.show{transform:translateY(0)}
   .banner img.ico{width:16px;height:16px}
+  /* weather alerts (banner.js): each fills the bar with the colour of its severity, one at a time */
+  .banner.alerts{padding:0}
+  .banner .al{all:unset;box-sizing:border-box;display:none;flex:1;min-width:0;justify-content:center;align-items:center;gap:10px;padding:17px 20px;animation:alIn .5s var(--ease)}
+  .banner .al.show{display:flex}
+  .banner button.al{cursor:pointer;background:var(--ac);color:#fff}   /* literal: text on the colour of the alert, white or dark by contrast */
+  .banner button.al.dark{color:#1a1a1a}   /* literal: the dark text on it */
+  .banner button.al:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+  .banner .al ha-icon{--mdc-icon-size:18px;flex:none;height:18px;margin:-1px 0}
+  .banner .al span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .banner .al .dt{display:inline-block;vertical-align:middle;margin:0 10px;background:currentColor}
+  .banner .al em{font-style:normal}
+  @keyframes alIn{from{opacity:0}}
 
   /* ===== popups ===== */
   .overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center}
@@ -1211,6 +1223,10 @@ const nova = css`
     :host(.np) .banner{bottom:calc(146px + var(--sb))}
     :host(.np) .banner.nobnav{bottom:calc(82px + var(--sb))}
     .banner img.ico{width:15px;height:15px;flex:none}
+    .banner.alerts{height:auto;min-height:30px;padding:0;overflow:hidden;border-radius:var(--r-sm)}
+    .banner .al{padding:6px 14px 6px 11px;gap:9px}
+    .banner .al .dt{display:none}
+    .banner .al :is(b,em){display:block;overflow:hidden;text-overflow:ellipsis}
     .banner span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .empty{position:static;padding:0 var(--pad) 40px}
     .page,.settings{position:static;flex:1;min-height:0;overflow:auto;padding-top:calc(88px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));padding-bottom:calc(90px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))}

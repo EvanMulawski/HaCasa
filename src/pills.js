@@ -19,7 +19,7 @@ const tplKey = (key, x) => `pill:${key}:${x.id}`;
 /** a pill's own colour (`color`, a hex): tinted while off, filled while lit, with dark or light text — whichever reads */
 export const PILL_COLORS = ["#f2b63a", "#f2694b", "#e0567f", "#7aa7ff", "#4fc3c7", "#8fbf7a", "#c56bff"];   // literal: pill colour choices
 const HEX6 = /^#[0-9a-f]{6}$/i;
-const lightBg = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b > .32; };
+export const lightBg = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b > .32; };
 const tint = c => HEX6.test(c || "") ? { "tint": true, "tdark": lightBg(c) } : {};
 const tintStyle = c => HEX6.test(c || "") ? `--pc:${c}` : "";
 

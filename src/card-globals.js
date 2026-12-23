@@ -12,6 +12,7 @@ import { phoKeywords } from "./integrations/photolib.js";
 import { planesFields } from "./planes-card.js";
 import { wxStyleOf } from "./sky.js";
 import { outsideSources } from "./weather-info.js";
+import { nwsSource } from "./nl-weather-warnings.js";
 
 const KEYS = ["waste", "energy", "weather", "climate", "security", "scenes", "birthdays", "photolib", "planes"];
 /** which panel card's own settings a card form shows: the card key in edit mode, or the popup it was opened from */
@@ -53,7 +54,7 @@ export function globalCardFields(p, key, draft, upd, row) {
       ${show("hideUv", t("UV-index"), src.uv || p.home?.weather?.attributes?.uv_index != null, t("overdag, met een kleur voor hoe sterk de zon is"))}
       ${show("hideAqi", t("Luchtkwaliteit buiten"), src.aqi, t("het AQI-cijfer, met een kleur voor hoe schoon de lucht is"))}
       ${sh(t("Bronnen"))}
-      ${row(t("Weerwaarschuwingen"), select(hass, "sensor", cur("outWarn"), v => put("outWarn", null, v || undefined), { filter: s => Array.isArray(s.attributes.alerts) || s.attributes.warning_count != null || reg(s.entity_id)?.platform === "dwd_weather_warnings" || (reg(s.entity_id)?.platform === "nl_weather" && reg(s.entity_id).translation_key === "weather_alert") }), t("automatisch = KNMI via NL Weather, anders DWD; een waarschuwing staat ook vooraan in de regel onder de begroeting"))}
+      ${row(t("Weerwaarschuwingen"), select(hass, "sensor", cur("outWarn"), v => put("outWarn", null, v || undefined), { filter: s => Array.isArray(s.attributes.alerts) || nwsSource(s, reg(s.entity_id)) || s.attributes.warning_count != null || reg(s.entity_id)?.platform === "dwd_weather_warnings" || (reg(s.entity_id)?.platform === "nl_weather" && reg(s.entity_id).translation_key === "weather_alert") }), t("automatisch = KNMI via NL Weather, anders DWD of NWS Alerts; een waarschuwing staat ook in de balk onderaan en vooraan in de regel onder de begroeting"))}
       ${row(t("UV-index"), houseLock(select(hass, "sensor", cur("outUv"), v => put("outUv", null, v || undefined), { filter: s => /uv/i.test(s.entity_id + " " + (s.attributes.unit_of_measurement || "")) })), only() + t("automatisch = OpenUV, anders de uv-index van het weer"))}
       ${row(t("Luchtkwaliteit buiten"), houseLock(select(hass, "sensor", cur("outAqi"), v => put("outAqi", null, v || undefined), { filter: s => s.attributes.device_class === "aqi" })), only() + t("een AQI-sensor; pollen komen automatisch van DWD-Pollenflug en Kleenex Pollenradar"))}
       ${Object.values(hass.entities || {}).some(e => e.platform === "kleenex_pollenradar") ? row(t("Pollen"), select(hass, "sensor", cur("outPollenNative"), v => put("outPollenNative", null, v || undefined), { filter: s => reg(s.entity_id)?.platform === "kleenex_pollenradar" && reg(s.entity_id).translation_key === "trees" }), t("automatisch = rechtstreeks uit Kleenex; kies bij meerdere locaties de gewenste bron")) : nothing}`;

@@ -19,7 +19,7 @@ import { roots } from "./integrations/photolib.js";
 
 const yn = v => v ? "yes" : "no";
 const DOMAINS = ["light", "switch", "input_boolean", "cover", "climate", "media_player", "lock", "fan", "camera", "binary_sensor", "sensor", "person", "calendar", "weather", "scene", "script", "automation", "vacuum", "alarm_control_panel", "todo", "timer"];
-const INTEGRATIONS = ["music_assistant", "mass_queue", "jellyha", "jellyfin", "plex", "emby", "radarr", "sonarr", "immich", "synology_dsm", "google_photos", "media_source", "flightradar24", "washdata", "unifiprotect", "waste_collection_schedule", "afvalwijzer", "nl_weather", "dwd_weather_warnings", "dwd_pollenflug", "kleenex_pollenradar", "openuv", "plant", "browser_mod", "kiosk_mode"];
+const INTEGRATIONS = ["music_assistant", "mass_queue", "jellyha", "jellyfin", "plex", "emby", "radarr", "sonarr", "immich", "synology_dsm", "google_photos", "media_source", "flightradar24", "washdata", "unifiprotect", "waste_collection_schedule", "afvalwijzer", "nl_weather", "dwd_weather_warnings", "nws_alerts", "dwd_pollenflug", "kleenex_pollenradar", "openuv", "plant", "browser_mod", "kiosk_mode"];
 const CARD_KINDS = ["group", "graph", "tpl", "action", "device", "agenda", "attention", "security", "people", "waste", "energy", "air", "garden", "ev", "leaving", "lightsall", "covers", "scenes", "presets", "timers", "planes", "medialib", "musiclib", "photolib"];
 /** "light 4, cover 1", most first; a kind that isn't known is "other" */
 function tally(list, known) {

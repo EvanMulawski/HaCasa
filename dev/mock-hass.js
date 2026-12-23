@@ -1,6 +1,7 @@
 // A fake `hass` object for developing the panel outside Home Assistant.
 // A generic demo home: nine areas on three floors, five persons and a plausible set of devices per room.
 // ?planes=none | off | small | gone | jets | busy changes what flies overhead (mock-planes.js).
+// ?nws adds US weather alerts of every severity (nws_alerts); ?nws=1 only the first, ?nws=0 none, ?nws=off a sensor that is down.
 // Add ?lang=nl to the page URL to see the Dutch UI; ?lib adds a Jellyfin library (JellyHA, Radarr, Sonarr: mock-jellyfin.js).
 import { addJellyfin, jellyWS, jellyService, jellyApi } from "./mock-jellyfin.js";
 import { addPhotos, photoWS } from "./mock-photos.js";
@@ -170,6 +171,16 @@ export function makeHass(onChange) {
   add("sensor.network_throughput_out_eth0", null, "0.3", { friendly_name: "Network throughput out eth0", unit_of_measurement: "MB/s", device_class: "data_rate" });
   add("sensor.last_boot", null, new Date(Date.now() - 36 * 3600000).toISOString(), { friendly_name: "Last boot", device_class: "timestamp" });
   addPlanes(add);
+  { const nws = new URLSearchParams(location.search).get("nws");
+    if (nws !== null) {
+      const at = h => { const x = new Date(Date.now() + h * 36e5); x.setMinutes(0, 0, 0); return x.toISOString().replace(".000Z", "+00:00"); };
+      const alert = (Event, Severity, from, to, more = {}) => ({ Event, ID: Event, Severity, Status: "Actual", Type: "Alert", Certainty: "Likely", Urgency: "Expected", Sent: at(-2), Onset: at(from), Expires: at(Math.min(to, 8)), Ends: at(to), Headline: `${Event.toUpperCase()} IN EFFECT`,
+        Description: "* WHAT...Heavy snow expected. Total snow accumulations between 8 and\n14 inches.\n\n* WHERE...Portions of the demo county.\n\n* IMPACTS...Travel could be very difficult.", Instruction: "If you must travel, keep an extra flashlight, food, and water in\nyour vehicle in case of an emergency.", ...more });
+      const list = [alert("Wind Advisory", "Moderate", -3, 9), alert("Winter Storm Warning", "Severe", 20, 47), alert("Tornado Warning", "Extreme", 0, 1), alert("Frost Advisory", "Minor", 30, 38), alert("Air Quality Alert", "Unknown", -30, 16, { Ends: null, Expires: at(16) }), alert("Flood Warning", "Severe", -100, 400), alert("Expired Watch", "Severe", -9, -1)];
+      const reg = { platform: "nws_alerts" }, on = nws === "off" ? [] : nws === "" ? list : list.slice(0, +nws);
+      add("sensor.nws_alerts_alerts", null, nws === "off" ? "unavailable" : String(on.length), { friendly_name: "NWS Alerts Alerts", icon: "mdi:alert", ...(nws === "off" ? {} : { Alerts: on }) }, { reg });
+      add("sensor.nws_alerts_last_updated", null, now(), { friendly_name: "NWS Alerts Last Updated", device_class: "timestamp" }, { reg });
+    } }
   add("weather.home", null, "partlycloudy", { friendly_name: "Home", temperature: 14, humidity: 71, wind_speed: 17, wind_speed_unit: "km/h", attribution: "Home" });
   const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
   // Afvalwijzer format: state "Tomorrow, 08-10-2026", Sort_date 20261008, Days_until 1

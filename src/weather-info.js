@@ -1,5 +1,5 @@
 // Weather warnings, pollen, UV and air quality for the weather popup and the notification line (from coasting24's fork):
-// an official warning (KNMI via NL Weather, else DWD), pollen while they fly (DWD Pollenflug and Kleenex Pollenradar,
+// an official warning (KNMI via NL Weather, else DWD, else the US National Weather Service via nws_alerts), pollen while they fly (DWD Pollenflug and Kleenex Pollenradar,
 // whichever is installed, or both), UV from OpenUV or the weather itself, and an AQI sensor. The sensors are found by
 // their integration; Settings → Home page can pick others. Kleenex and KNMI: thanks to MartijnThomas.
 import { html, nothing } from "lit";
@@ -52,11 +52,20 @@ export function uvAqi(p, src, w) {
   const u = st(p, src.uv), q = st(p, src.aqi);
   return { uv: ok(u) ? num(u.state) : num(w?.attributes?.uv_index), aqi: ok(q) ? num(q.state) : null };
 }
-export const untilText = d => { const tom = new Date(); tom.setDate(tom.getDate() + 1); return d.toDateString() === new Date().toDateString() ? hm(d) : d.toDateString() === tom.toDateString() ? `${t("morgen")} ${hm(d)}` : d.toLocaleDateString(locale(), { weekday: "short" }) + " " + hm(d); };
+export const untilText = d => { const tom = new Date(); tom.setDate(tom.getDate() + 1); return d.toDateString() === new Date().toDateString() ? hm(d) : d.toDateString() === tom.toDateString() ? `${t("morgen")} ${hm(d)}` : d.toLocaleDateString(locale(), d > Date.now() && d - Date.now() < 6 * 864e5 ? { weekday: "short" } : { day: "numeric", month: "short" }) + " " + hm(d); };   // a weekday is one of the coming days; a flood warning can last for weeks
 
 export const POLLEN_WORD = v => v == null ? "—" : v >= 2.5 ? t("hoog") : v >= 1.5 ? t("matig") : t("laag");
 export const UV_WORD = v => v >= 11 ? t("extreem") : v >= 8 ? t("zeer hoog") : v >= 6 ? t("hoog") : v >= 3 ? t("matig") : t("laag");
 export const AQI_WORD = v => v > 150 ? t("ongezond") : v > 100 ? t("bedenkelijk") : v > 50 ? t("matig") : t("goed");
+
+/** the warnings in the weather popup; a home without a weather entity has no such popup: the sensor itself */
+const openWarnings = (p, src) => p.home?.weather ? p.openPopup({ type: "weather", focus: "warn" }) : p.moreInfo(src.warn);
+/** the active warnings for the bar at the bottom (banner.js): each with its colour and when it starts and ends */
+export function warningBars(p) {
+  const src = outsideSources(p);
+  return warnings(st(p, src.warn)).map(x => ({ name: x.name, color: x.color, tap: () => openWarnings(p, src),
+    text: [x.start && t("vanaf {t}", { t: untilText(x.start) }), x.end && t("tot {t}", { t: untilText(x.end) })].filter(Boolean).join(" ") }));
+}
 
 /** the active warnings as a line under the greeting: names and until when; a tap opens them in the weather popup */
 export function warningItem(p) {
@@ -64,7 +73,7 @@ export function warningItem(p) {
   // a warning source that is down (DWD drops out for hours now and then) is only reported in the weather popup
   if (!warn.length) return null;
   const until = warn.map(x => x.end).filter(Boolean).sort((x, y) => y - x)[0];
-  return { k: "weather", icon: "mdi:alert-outline", title: warn.map(x => x.name).join(` ${t("en")} `), text: until ? t("tot {t}", { t: untilText(until) }) : t("waarschuwing"), tap: () => p.openPopup({ type: "weather", focus: "warn" }) };
+  return { k: "weather", icon: "mdi:alert-outline", title: warn.map(x => x.name).join(` ${t("en")} `), text: until ? t("tot {t}", { t: untilText(until) }) : t("waarschuwing"), tap: () => openWarnings(p, src) };
 }
 
 /** the warnings at the top of the weather popup: one strip each, with its time and the DWD text; a tap opens the sensor */

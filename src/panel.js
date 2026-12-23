@@ -18,6 +18,7 @@ import { liveLayer, dimOf, blurOf, washOf, flatWash } from "./livephoto.js";
 import { ROOM_PHOTO, HOME_PHOTO, homeOwn, bgList, lookOf } from "./pagebg.js";
 import { situationOf, orderBySituation, nightShown, nightAlert } from "./situation.js";
 import { warningItem } from "./weather-info.js";
+import { bottomBanner } from "./banner.js";
 import { buildRooms, buildHome, name } from "./model.js";
 import { activeFirst } from "./active.js";
 import { dynPage, usualOrder, logUse, roomLabel, followTick, forgotItems } from "./dynamic.js";
@@ -1181,11 +1182,11 @@ class HacasaNova extends LitElement {
       </div>`}${more}</div>`;
   }
 
-  /** the title ticker shows its next line by moving the "show" class, without re-rendering the whole panel every 4 s
+  /** the title ticker and the weather alerts in the bar at the bottom show their next line by moving the "show" class, without re-rendering the whole panel every 4 s
    *  (#198, P2). tick is a plain field: the next render picks the same line, so Lit leaves the classes as they are */
   nextTickerLine() {
     this.tick++;
-    for (const tk of this.renderRoot?.querySelectorAll(".ticker") || []) {
+    for (const tk of this.renderRoot?.querySelectorAll(".ticker,.banner.alerts") || []) {
       const rows = [...tk.children]; if (rows.length < 2) continue;
       const i = this.tick % rows.length; rows.forEach((d, k) => d.classList.toggle("show", k === i));
     }
@@ -1266,7 +1267,8 @@ class HacasaNova extends LitElement {
       <div class="strip" @pointerdown=${this._stripDown} @click=${e => { this._stripTap(e); this._stripClick(e, "home"); }} @wheel=${this._stripWheel} @scroll=${this._stripScroll}>${this.stripRows(cards, "home")}${festRow(this)}</div>${this.stripFades()}
       ${!cards.length ? html`<div class="empty">${t("Geen kaarten: wijs entiteiten toe aan ruimtes in Home Assistant.")}</div>` : nothing}
       ${editing ? editBar(this, "home") : nothing}
-      <div class=${classMap({ banner: true, go: vpPhone(), nobnav: this.config.phoneNav === "top", show: h.motion.length > 0 && !editing && !this.searchOpen })} role=${vpPhone() ? "button" : nothing} @click=${() => { if (vpPhone() && h.motion.length) this.go([...h.motion].sort((a, b) => new Date(b.motion?.last_changed || 0) - new Date(a.motion?.last_changed || 0))[0]); }}><img class="ico" src=${icon("motion")} alt=""><span>${t("Beweging in {rooms}", { rooms: h.motion.map(r => inText(r.name)).join(", ") })}</span></div>`;
+      ${bottomBanner(this, { editing, motion: h.motion.length > 0, text: t("Beweging in {rooms}", { rooms: h.motion.map(r => inText(r.name)).join(", ") }),
+        tap: vpPhone() ? () => { if (h.motion.length) this.go([...h.motion].sort((a, b) => new Date(b.motion?.last_changed || 0) - new Date(a.motion?.last_changed || 0))[0]); } : null })}`;
   }
 
   /** every card of a room as { key, label, tpl } (key = entity/device id or a fixed name) */
@@ -1390,7 +1392,7 @@ class HacasaNova extends LitElement {
       <div class="strip" @pointerdown=${this._stripDown} @click=${e => { this._stripTap(e); this._stripClick(e, r.id); }} @wheel=${this._stripWheel} @scroll=${this._stripScroll}>${this.stripRows(cards, r.id)}${festRow(this)}</div>${this.stripFades()}
       ${!cards.length ? html`<div class="empty">${t("Geen apparaten in deze ruimte.")}${down ? " " + (down === 1 ? t("1 is onbereikbaar.") : t("{n} zijn onbereikbaar.", { n: down })) : nothing}</div>` : nothing}
       ${editing ? editBar(this, r.id) : nothing}
-      <div class=${classMap({ banner: true, nobnav: this.config.phoneNav === "top", show: r.motionOn && !editing && !this.searchOpen })}><img class="ico" src=${icon("motion")} alt=""><span>${t("Beweging in de {room}", { room: inText(r.name) })}</span></div>`;
+      ${bottomBanner(this, { editing, motion: r.motionOn, text: t("Beweging in de {room}", { room: inText(r.name) }) })}`;
   }
 }
 
