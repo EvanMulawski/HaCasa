@@ -6,7 +6,7 @@ import { classMap } from "lit/directives/class-map.js";
 import { domain, num, isOn, unavailable, isDown, relTime } from "./util.js";
 import { changedAt } from "./changed.js";
 
-import { pressDir, label, cardCfg, camStream, ico, anyIco, energyOf } from "./cards.js";
+import { pressDir, label, cardCfg, camStream, camRtc, ico, anyIco, energyOf } from "./cards.js";
 import { spark } from "./extras3.js";
 import { name, deviceName } from "./model.js";
 import { pendingUpdates, installUpdate } from "./features.js";
@@ -386,13 +386,14 @@ function security(p) {
 
   const camCard = s => {
     const pic = s.attributes.entity_picture || null; // <hcn-cam-snap> refreshes every 10 s without flicker
+    const rtc = !unavailable(s) && camRtc(p, s.entity_id) || null;
     const roomName = inRoom(s.entity_id)?.name || "";
     return html`<div class=${classMap({ card: true, cam: true, unavailable: unavailable(s), secoff: off(s.entity_id) })}
         ${pressDir(p, { tap: tap(s.entity_id, () => p.openPopup({ type: "camera", s })), hold: pick ? null : () => p.moreInfo(s.entity_id) })}>
-      ${pic ? html`<hcn-cam-snap .src=${pic} .stream=${camStream(s)} .live=${!!cardCfg(p, s.entity_id).live}></hcn-cam-snap>` : nothing}
+      ${pic || rtc ? html`<hcn-cam-snap .src=${pic} .stream=${camStream(s)} .live=${!rtc && !!cardCfg(p, s.entity_id).live} .rtc=${rtc} .hass=${rtc ? hass : null}></hcn-cam-snap>` : nothing}
       <div class="n">${s.attributes.friendly_name || s.entity_id}</div>
       <div class="s">${unavailable(s) ? t("Onbereikbaar") : s.state === "recording" ? t("Neemt op") : s.state === "streaming" ? t("Live") : roomName || t("Inactief")}</div>
-      ${!pic ? html`<div class="i">${ico("mdi:cctv")}</div>` : nothing}
+      ${!pic && !rtc ? html`<div class="i">${ico("mdi:cctv")}</div>` : nothing}
       ${pick ? html`<span class=${classMap({ seceye: true, on: !hide.has(s.entity_id) })}>${eyeTxt(s.entity_id)}</span>` : nothing}
     </div>`;
   };

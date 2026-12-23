@@ -261,6 +261,8 @@ export default {
   "bezig / klaar op basis van het vermogen": "根据功率判断忙碌/完成",
   "Live beeld": "实时画面",
   "stream op de kaart i.p.v. een foto elke 10 s": "卡片上播放视频流，而非每 10 秒刷新一张快照",
+  "live met weinig vertraging, op de kaart en in de details, via de integratie WebRTC Camera": "通过 WebRTC Camera 集成在卡片和详情中低延迟播放实时画面",
+  "werkt met de integratie WebRTC Camera; die is niet gevonden in Home Assistant": "需要 WebRTC Camera 集成；在 Home Assistant 中未找到",
   "schakelen (vasthouden = details)": "点按开关（长按查看详情）",
   "details openen": "打开详情",
   "boven = bezig": "上方 = 忙碌",
