@@ -10,7 +10,7 @@ import "./camrtc.js";
 const INTERVAL = 10000;
 
 export class CamSnap extends LitElement {
-  static properties = { src: { type: String }, stream: { type: String }, live: { type: Boolean }, rtc: { attribute: false }, hass: { attribute: false }, interval: { type: Number }, _cur: { state: true }, _prev: { state: true }, _liveSrc: { state: true }, _rtcOn: { state: true } };
+  static properties = { src: { type: String }, stream: { type: String }, live: { type: Boolean }, rtc: { attribute: false }, prefer: { attribute: false }, hass: { attribute: false }, interval: { type: Number }, _cur: { state: true }, _prev: { state: true }, _liveSrc: { state: true }, _rtcOn: { state: true } };
   static styles = css`
     :host{display:block;position:absolute;inset:0;overflow:hidden;background:rgba(var(--hc-shade-rgb),.25)}
     img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -54,7 +54,7 @@ export class CamSnap extends LitElement {
     if (this.live) return this._liveSrc ? html`<img src=${this._liveSrc} alt="" @error=${() => this._liveErr()}>` : nothing;
     return html`${this._cur ? html`<img src=${this._cur} alt="">` : nothing}
       ${this._prev ? html`<img class="old" src=${this._prev} alt="">` : nothing}
-      ${this.rtc ? html`<hcn-cam-rtc .entity=${this.rtc} .hass=${this.hass} @rtc-playing=${() => { this._rtcOn = true; }} @rtc-idle=${() => { this._rtcOn = false; }}></hcn-cam-rtc>` : nothing}`;
+      ${this.rtc ? html`<hcn-cam-rtc .entity=${this.rtc} .prefer=${!!this.prefer} .hass=${this.hass} @rtc-playing=${() => { this._rtcOn = true; }} @rtc-idle=${() => { this._rtcOn = false; }}></hcn-cam-rtc>` : nothing}`;
   }
 }
 if (!customElements.get("hcn-cam-snap")) customElements.define("hcn-cam-snap", CamSnap);

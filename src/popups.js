@@ -34,7 +34,7 @@ import { headerSensorFields } from "./header-settings.js";
 import { globalKeyOf, globalCardFields } from "./card-globals.js";
 import { dragRows } from "./drag.js";
 import { isAgenda } from "./agenda-card.js";
-import { isStream, streamLabel, streamView } from "./stream-card.js";
+import { isStream, streamLabel, streamView, preferRow } from "./stream-card.js";
 import { defaultsForm, DEFAULT_TYPES } from "./defaults.js";
 import { LANGUAGES } from "./i18n.js";
 import { fetchHistory } from "./extras2.js";
@@ -295,6 +295,7 @@ function cardForm(p, pop) {
           }), t("meetwaarde op de kaart en in de popup"))}
         ` : nothing}
         ${dom === "camera" ? row("WebRTC", html`<input type="checkbox" .checked=${!!draft.webrtc} ?disabled=${!draft.webrtc && !webrtcInstalled(p.hass)} @change=${e => upd({ webrtc: e.target.checked || undefined })}>`, webrtcInstalled(p.hass) ? t("live met weinig vertraging, op de kaart en in de details, via de integratie WebRTC Camera") : t("werkt met de integratie WebRTC Camera; die is niet gevonden in Home Assistant")) : nothing}
+        ${dom === "camera" && draft.webrtc && webrtcInstalled(p.hass) ? preferRow(draft, upd, row) : nothing}
         ${dom === "camera" && !(draft.webrtc && webrtcInstalled(p.hass)) ? row(t("Live beeld"), html`<input type="checkbox" .checked=${!!draft.live} @change=${e => upd({ live: e.target.checked || undefined })}>`, t("stream op de kaart i.p.v. een foto elke 10 s")) : nothing}
         ${dom === "switch" ? row(t("Vermogenssensor"), select(p.hass, "sensor", draft.power, v => upd({ power: v || undefined }), { empty: t("automatisch (zelfde apparaat)"), filter: s => s.attributes.unit_of_measurement === "W" }), t("maakt er een stekkerkaart van (watt, verbruik, timer)")) : nothing}
         ${!adding && dom === "switch" && (applianceCapable(p, id) || draft.power) ? row(t("Apparaatfuncties"), html`<input type="checkbox" .checked=${!cur.noAppliance} @change=${e => p.setApplianceMode(id, e.target.checked)}>`, t("bezig / klaar op basis van het vermogen")) : nothing}
@@ -621,7 +622,7 @@ export function renderPopup(p, pop) {
           ${li("mdi:tune", t("Kaart instellen"), "", { sub: t("naam, live beeld, verbergen"), onclick: () => p.openCardForm(pop) })}
           ${li("mdi:open-in-new", t("Openen in Home Assistant"), "", { sub: s.entity_id, onclick: () => { p.popup = null; p.moreInfo(s.entity_id); } })}</ul>`
         : pop.form ? cardForm(p, pop)
-        : html`${rtc ? html`<hcn-cam-rtc class="stream" .controls=${true} .entity=${rtc} .hass=${hass} @rtc-failed=${() => { if (p.popup?.type === "camera") p.popup = { ...p.popup, rtcErr: true }; }}></hcn-cam-rtc>` : haPlayer ? html`<ha-camera-stream class="stream" .hass=${hass} .stateObj=${s} controls muted></ha-camera-stream>` : src ? html`<img class="stream" src=${src} alt="" @error=${() => { if (!pop.imgErr && p.popup === pop) p.popup = { ...pop, imgErr: true }; }}>` : html`<div class="sub">${t("Geen beeld beschikbaar")}</div>`}
+        : html`${rtc ? html`<hcn-cam-rtc class="stream" .controls=${true} .prefer=${cardCfg(p, s.entity_id).preferRtc} .entity=${rtc} .hass=${hass} @rtc-failed=${() => { if (p.popup?.type === "camera") p.popup = { ...p.popup, rtcErr: true }; }}></hcn-cam-rtc>` : haPlayer ? html`<ha-camera-stream class="stream" .hass=${hass} .stateObj=${s} controls muted></ha-camera-stream>` : src ? html`<img class="stream" src=${src} alt="" @error=${() => { if (!pop.imgErr && p.popup === pop) p.popup = { ...pop, imgErr: true }; }}>` : html`<div class="sub">${t("Geen beeld beschikbaar")}</div>`}
           <div class="sub" style="margin-top:10px">${s.state === "recording" ? t("Neemt op") : s.state === "streaming" ? t("Live") : t("Inactief")} · ${relTime(changedAt(s))}${pop.by ? " · " + t("geopend door {by}", { by: pop.by }) : ""}</div>
           ${evIds.length ? html`<div class="prow" style="margin-top:18px"><span>${t("Beweging laatste 24 uur")}</span><b>${pop.events ? pop.events.length + "×" : "…"}</b></div>${pop.events ? timeline(pop.events, "motion") : nothing}` : nothing}`;
       return html`<div class="popup wide"><h2>${label(p, { id: s.entity_id, state: s })} ${hbtns(p, pop)}</h2>${body}</div>`;

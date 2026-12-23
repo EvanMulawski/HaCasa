@@ -21,6 +21,7 @@ The changes below are on top of HaCasa Nova 3.2.0.
 
 - **WebRTC playback for camera cards.** Needs the [WebRTC Camera](https://github.com/AlexxIT/WebRTC) integration.
 - **Camera stream card.** Plays an existing go2rtc stream by its name, without a camera entity. Add it to a page with Add card > Camera stream. It also needs the WebRTC Camera integration.
+- **Prefer RTC.** An option for both kinds of WebRTC camera card. RTC is used whenever it has a picture, even if only MSE has sound. If RTC fails, the card stays on MSE.
 - **`input_number` support in the value card.** The value is shown, not changed.
 
 ### Weather alerts
