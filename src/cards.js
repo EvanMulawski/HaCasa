@@ -25,6 +25,7 @@ import { planesCard } from "./planes-card.js";
 import { wasteCard } from "./waste-card.js";
 import { planesReady } from "./planes.js";
 import "./camsnap.js";
+import { webrtcInstalled } from "./camrtc.js";
 import { timerLeft } from "./plugtimer.js";
 
 const HOLD_MS = 500;
@@ -595,16 +596,18 @@ export function camStream(s) {
   const token = s?.attributes?.access_token, base = s?.attributes?.entity_picture?.split("?")[0]?.replace("camera_proxy", "camera_proxy_stream");
   return token && base ? `${base}?token=${token}` : s?.attributes?.entity_picture || null;
 }
+/** the camera to play through the WebRTC Camera integration (card setting "webrtc"), or null: not chosen, or the integration is gone */
+export const camRtc = (p, id) => cardCfg(p, id).webrtc && webrtcInstalled(p.hass) ? id : null;
 /** camera assigned to this room */
 export function roomCameraCard(p, e) {
-  const s = e.state, un = unavailable(s), pic = s?.attributes?.entity_picture || null;
+  const s = e.state, un = unavailable(s), pic = s?.attributes?.entity_picture || null, rtc = camRtc(p, e.id);
   return html`<div class=${classMap({ card: true, cam: !un, unavailable: un })}
       ${pressDir(p, { tap: () => p.openPopup({ type: "camera", s }), hold: () => p.moreInfo(e.id) })}>
-    ${pic && !un ? html`<hcn-cam-snap .src=${pic} .stream=${camStream(s)} .live=${!!cardCfg(p, e.id).live}></hcn-cam-snap>` : nothing}
+    ${(pic || rtc) && !un ? html`<hcn-cam-snap .src=${pic} .stream=${camStream(s)} .live=${!rtc && !!cardCfg(p, e.id).live} .rtc=${rtc} .hass=${rtc ? p.hass : null}></hcn-cam-snap>` : nothing}
     ${un ? ua("camera") : nothing}
     <div class="n">${label(p, e)}</div>
     <div class="s">${un ? napLine(e.id, "camera") : s.state === "recording" ? t("Neemt op") : s.state === "streaming" ? t("Live") : t("Camera")}</div>
-    ${!pic ? html`<div class="i">${ico("mdi:cctv", "camera")}</div>` : nothing}
+    ${!pic && !rtc ? html`<div class="i">${ico("mdi:cctv", "camera")}</div>` : nothing}
   </div>`;
 }
 

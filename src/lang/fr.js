@@ -261,6 +261,8 @@ export default {
   "bezig / klaar op basis van het vermogen": "en cours / terminé selon la puissance",
   "Live beeld": "Vue en direct",
   "stream op de kaart i.p.v. een foto elke 10 s": "flux vidéo sur la carte au lieu d’une photo toutes les 10 s",
+  "live met weinig vertraging, op de kaart en in de details, via de integratie WebRTC Camera": "en direct avec peu de latence, sur la carte et dans les détails, via l'intégration WebRTC Camera",
+  "werkt met de integratie WebRTC Camera; die is niet gevonden in Home Assistant": "fonctionne avec l'intégration WebRTC Camera, introuvable dans Home Assistant",
   "schakelen (vasthouden = details)": "basculer (appui long = détails)",
   "details openen": "ouvrir les détails",
   "boven = bezig": "au-dessus = en cours",
