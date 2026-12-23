@@ -64,6 +64,7 @@ const nova = css`
     --hc-font:"Hanken Grotesk",Roboto,system-ui,sans-serif;
     --hc-wash:radial-gradient(90% 70% at 18% 62%, rgba(20,20,22,.55) 0%, rgba(20,20,22,0) 100%),linear-gradient(to bottom, rgba(51,51,51,.62) 0%, rgba(51,51,51,.55) 50%, rgba(51,51,51,.45) 100%);
     --hc-warn:#f2b63a; --hc-alert:#f27a5c; --hc-ok:#8fd16a; --hc-open:#7db8ff; --hc-heat:#e2553b;
+    --hc-mode-cool:var(--hc-cool,#4f9fd0); --hc-mode-fan:#4fb8ab; --hc-on-mode:#1d1d1f;   /* thermostat mode buttons in their own colours (card setting); heat, auto and dry use the status colours */
     --hc-ui-accent:#f2694b; --hc-ui-accent-ink:#ff8f74;   /* Settings, studio and update popups: not themed */
     /* derived, never set by a theme; the ink-based ones (ink, fills, lines, accent) come from tokens.js */
     ${unsafeCSS(INK)}
@@ -392,6 +393,15 @@ const nova = css`
   .climate-mode-row>button.mode{flex:0 1 var(--bt);min-width:0;height:var(--bt);padding:0;display:grid;place-items:center;background:var(--hc-fill-4);border:1px solid var(--line);border-radius:999px}
   .climate-mode-row>button.mode.on{background:var(--hc-accent);color:var(--hc-on-accent)}
   .climate-mode-row>button.mode ha-icon{--mdc-icon-size:calc(16 * var(--u))}
+  /* card setting "mode colours": each mode its own colour, the active one filled; off and unknown modes keep the ink */
+  .climate-mode-row.mcol>button.mode[data-mode=heat]{--mc:var(--hc-heat)}
+  .climate-mode-row.mcol>button.mode[data-mode=cool]{--mc:var(--hc-mode-cool)}
+  .climate-mode-row.mcol>button.mode:is([data-mode=auto],[data-mode=heat_cool]){--mc:var(--hc-ok)}
+  .climate-mode-row.mcol>button.mode[data-mode=dry]{--mc:var(--hc-warn)}
+  .climate-mode-row.mcol>button.mode[data-mode=fan_only]{--mc:var(--hc-mode-fan)}
+  .climate-mode-row.mcol>button.mode:not(.on) ha-icon{color:var(--mc,inherit)}
+  .climate-mode-row.mcol>button.mode.on{background:var(--mc,var(--hc-accent));border-color:transparent}
+  .climate-mode-row.mcol>button.mode.on:is([data-mode=heat],[data-mode=cool],[data-mode=auto],[data-mode=heat_cool],[data-mode=dry],[data-mode=fan_only]){color:var(--hc-on-mode)}
   .climate-mode-settings{flex-wrap:wrap}
   .climate-popup > .big,.climate-popup > .sub{display:none}
   .climate-popup .card.climate-detail{--cp:0px;--bt:36px;--rw:44px;width:100%;height:134px;padding-bottom:0;margin:12px 0 12px;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;cursor:default}

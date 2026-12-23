@@ -619,6 +619,8 @@ export default {
   "modi op de basiskaart": "tryby na karcie",
   "Zichtbare modi": "Widoczne tryby",
   "tik op een modus om die op de basiskaart te tonen of te verbergen": "dotknij trybu, aby pokazać go na karcie lub ukryć",
+  "Moduskleuren": "Kolory trybów",
+  "verwarmen rood-oranje, koelen blauw, enzovoort; uit = één kleur": "ogrzewanie czerwono-pomarańczowe, chłodzenie niebieskie itd.; wyłączone = jeden kolor",
   "Ruimtetemperatuur": "Temperatura w pomieszczeniu",
   "Temperatuur van de airco": "Temperatura klimatyzatora",
   "meetwaarde op de kaart en in de popup": "odczyt na karcie i w oknie",

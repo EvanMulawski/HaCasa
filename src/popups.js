@@ -281,6 +281,7 @@ function cardForm(p, pop) {
               }}>${climateModeLabel(mode)}</button>`;
             })}
           </div>`, t("tik op een modus om die op de basiskaart te tonen of te verbergen")) : nothing}
+          ${row(t("Moduskleuren"), html`<input type="checkbox" .checked=${!!draft.modeColors} @change=${e => upd({ modeColors: e.target.checked || undefined })}>`, t("verwarmen rood-oranje, koelen blauw, enzovoort; uit = één kleur"))}
           ${row(t("Ruimtetemperatuur"), select(p.hass, "sensor", draft.roomTemperatureSensor, v => upd({ roomTemperatureSensor: v || undefined }), {
             empty: t("Temperatuur van de airco"),
             filter: s => s.entity_id === draft.roomTemperatureSensor || s.attributes.device_class === "temperature" || ["°C", "°F"].includes(s.attributes.unit_of_measurement),

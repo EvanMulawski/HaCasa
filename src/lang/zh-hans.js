@@ -1424,6 +1424,8 @@ export default {
   "modi op de basiskaart": "卡片上的模式",
   "Zichtbare modi": "显示的模式",
   "tik op een modus om die op de basiskaart te tonen of te verbergen": "点按模式，在卡片上显示或隐藏它",
+  "Moduskleuren": "模式颜色",
+  "verwarmen rood-oranje, koelen blauw, enzovoort; uit = één kleur": "制热为橙红色，制冷为蓝色，依此类推；关闭 = 单一颜色",
   "Ruimtetemperatuur": "室内温度",
   "Temperatuur van de airco": "空调温度",
   "meetwaarde op de kaart en in de popup": "卡片和弹窗中的读数",
