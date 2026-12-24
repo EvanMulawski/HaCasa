@@ -2,6 +2,7 @@
 // <hacasa-nova> in preview mode, laid out at the panel's real size and scaled to fit, so what it shows is exactly
 // the layout you get. It reads the unsaved settings (the draft) and shows its page in edit mode (or, with Preview, exactly as the screen would show it); what it would
 // save or open goes to this panel instead.
+import { anyRoom, pageDef, customPages } from "./boards.js";
 import { dynPage } from "./dynamic.js";
 import { landTryKey } from "./land-settings.js";
 import { widgetKey } from "./widgets.js";
@@ -89,7 +90,7 @@ function sheetFor(pv, W, H) {
 /** the page shown next to the settings: the one the settings were opened from, or the one picked above it */
 /** can this page change its order by itself (Dynamic, or the situation on the home page)? Then the cards are in the order of right now */
 const dynOrdered = (p, key) => { const pv = p._pv; return !!pv && ((key === "home" && !!(p.draft || p.config).situations) || ["activeFirst", "usual", "temp"].some(f => dynPage(pv, f, key))); };
-export const studioKey = p => { const k = p.pvPage || p._backKey || "home"; return k === "home" || p.rooms?.some(r => r.id === k) ? k : "home"; };
+export const studioKey = p => { const k = p.pvPage || p._backKey || "home"; return k === "home" || p.rooms?.some(r => r.id === k) || pageDef(p, k) ? k : "home"; };
 export const studioOn = p => !p.hashMode;
 /** editing a page on a phone: the page itself with the bar (undo, changes, Cancel, Done) under it. Its settings, and whatever
  *  a tap on the page opens, come as a popup over it; closing that popup leads back to the page */
@@ -98,7 +99,7 @@ export function closeSheet(p) { p.sopen = false; p.spage = null; p.stab = null; 
 
 /** the page shown in the preview: a pill that opens a list of the home page and the rooms */
 function pagePicker(p, key, sel) {
-  const pages = [["home", t("Startpagina"), "mdi:home-outline"], ...(p.rooms || []).map(r => [r.id, r.name, p.hass?.areas?.[r.id]?.icon || "mdi:door-open"])];
+  const pages = [["home", t("Startpagina"), "mdi:home-outline"], ...(p.rooms || []).map(r => [r.id, r.name, p.hass?.areas?.[r.id]?.icon || "mdi:door-open"]), ...customPages(p.config).map(x => [x.id, x.name, x.icon || "mdi:view-dashboard-outline"])];
   const cur = pages.find(x => x[0] === key) || pages[0], toggle = on => { p.pvMenu = on; p.requestUpdate(); };
   return html`<button class=${p.pvMenu ? "stpbtn on" : "stpbtn"} aria-haspopup="listbox" aria-expanded=${p.pvMenu ? "true" : "false"} @click=${() => toggle(!p.pvMenu)}><ha-icon icon=${cur[2]}></ha-icon><span>${cur[1]}</span><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>
     ${p.pvMenu ? html`<div class="stcatch" @click=${() => toggle(false)}></div><div class="stmenu" role="listbox" aria-label=${t("Pagina")}>${pages.map(([k, n, i]) => html`<button role="option" aria-selected=${k === key ? "true" : "false"} class=${k === key ? "on" : ""} @click=${() => { toggle(false); sel(k); }}><ha-icon icon=${i}></ha-icon><span>${n}</span>${k === key ? html`<ha-icon class="ck" icon="mdi:check"></ha-icon>` : nothing}</button>`)}</div>` : nothing}`;
@@ -145,10 +146,11 @@ function hover(p, e) {
 function zoneOf(p, e) {
   const path = e.composedPath(), has = c => path.some(x => x.classList?.contains(c)), el = c => path.find(x => x.classList?.contains(c));
   if (p.sadd && !p.sadd.editing) return null;   // adding a card: a stray tap on the page must not throw it away
-  if (["ecard", "etools", "overlay", "ipick", "pills", "strip", "ebar", "popup"].some(has) || has("bottom") || has("bnav")) return null;
+  if (["ecard", "etools", "btools", "overlay", "ipick", "pills", "strip", "ebar", "popup"].some(has) || has("bottom") || has("bnav")) return null;
   if (has("chip")) return { el: el("chip"), label: t("Bovenbalk") + " → " + t("Eigen chips"), go: () => { const id = el("chip").dataset.chip; if (id) p._chipEd = { id }; jumpTo(p, "look", t("Eigen chips")); } };
   if (has("nav")) return { el: el("nav"), label: t("Bovenbalk") + " → " + t("Weergave"), go: () => jumpTo(p, "look", t("Bovenbalk")) };
   if (has("wdg") || has("wx")) return { el: el("wdg") || el("wx"), label: t("Widget"), go: () => pageGrp(p, "widget") };
+  if (has("bhdr")) return { el: el("bhdr"), label: t("Pagina-instellingen"), go: () => pageGrp(p, "head") };
   if (has("title")) return { el: el("title"), label: t("Kop en titel") + " → " + t("Pagina-instellingen"), go: () => pageGrp(p, "head") };
   return { el: null, label: t("Pagina-instellingen"), go: () => pageGrp(p, null) };
 }
@@ -173,9 +175,9 @@ function zoneHover(p, e) {
  *  title open their settings, everything else does nothing */
 function pick(p, e) {
   const has = c => e.composedPath().some(x => x.classList?.contains(c));
-  if (["ecard", "etools", "overlay", "ipick", "pills"].some(has)) return;   // cards, Add card / hidden cards, the pills and the + pill: their own popups
+  if (["ecard", "etools", "btools", "overlay", "ipick", "pills"].some(has)) return;   // cards, Add card / hidden cards, the pills and the + pill: their own popups
   e.stopPropagation(); e.preventDefault();
-  if (p.pvLive && (has("strip") || has("ticker"))) return;   // Preview only shows: a tap there must not switch a real light
+  if (p.pvLive && (has("strip") || has("ticker") || has("board"))) return;   // Preview only shows: a tap there must not switch a real light
   if (e.type !== "click") return;
   const z = zoneOf(p, e); if (z) { p.shl = null; p.bgChip = false; z.go(); }   // the top bar, the title, or an empty spot: the page settings
 }
@@ -222,8 +224,8 @@ export function syncPreview(p) {
   if (box.getAttribute("style") !== bs) box.setAttribute("style", bs);
   if (pv.style.width !== W + "px") pv.style.width = W + "px";   // one by one: the panel keeps values of its own in this style (the card size, the clouds of sky.js)
   if (pv.style.height !== H + "px") pv.style.height = H + "px";
-  const key = studioKey(p), room = key === "home" ? null : p.rooms.find(r => r.id === key);
-  if (p._pvRouteKey !== key + "|" + (p.route?.prefix || "")) { p._pvRouteKey = key + "|" + (p.route?.prefix || ""); p._pvRoute = { prefix: p.route?.prefix || "", path: room ? "/" + encodeURIComponent(room.slug) : "/" }; }
+  const key = studioKey(p), room = key === "home" ? null : anyRoom(p, key), rk = key + "|" + (room?.slug || "") + "|" + (p.route?.prefix || "");
+  if (p._pvRouteKey !== rk) { p._pvRouteKey = rk; p._pvRoute = { prefix: p.route?.prefix || "", path: room ? (room.page ? "/-/page/" : "/") + encodeURIComponent(room.slug) : "/" }; }
   if (pv.editOrder && (pv.editKey !== key || pv.edit === !!p.pvLive)) pv.editOrder = null;   // another page, or Preview and back: the order of right now again
   // a card being added stands on the page already: the preview runs on the settings as they would be with it (addpanel.js)
   const tr = addTrial(p), mark = markOf(p, tr), mk = mark ? [mark.page, mark.key, mark.tag, mark.ghost, mark.sel, p.sadd?.adding?.at, p.pvDev].join("|") : "";

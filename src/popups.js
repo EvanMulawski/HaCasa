@@ -1,4 +1,5 @@
 // Popup renderers. `pop` is the panel's open popup descriptor {type, ...}; `p` the panel.
+import { anyRoom, pageDef, pageTitle, boardOf, boardOn, boardOff, boardPopup, navPages } from "./boards.js";
 import { setupPopup } from "./setup.js";
 import { airflowControls } from "./climate-airflow.js";
 import { t, locale, timeOpts } from "./i18n.js";
@@ -356,7 +357,7 @@ function haCamPlayer(p) {
 /** what the More menu offers: edit this page, the overview pages, the user's own links, Home Assistant and settings (popup and phone drawer) */
 export const moreItems = p => [
   ...(canEdit(p) && p.page === "sensoren" ? [{ label: t("Sensoren bewerken"), sub: t("sensoren toevoegen of verbergen"), icon: "mdi:pencil-outline", wide: true, action: () => p.openPopup({ type: "sensorPageSettings" }) }] : []),
-  ...(canEdit(p) && !p.page && !p.settings ? [{ label: p.room ? t("Kamer bewerken") : t("Startpagina bewerken"), sub: t("kaarten toevoegen, verbergen en ordenen"), icon: "mdi:pencil-outline", wide: true, action: () => p.startEdit(p.room?.id || "home") }] : []), ...Object.entries(PAGES).filter(([k]) => !libHidden(p, k)).map(([k, v]) => ({ key: k, label: t(v.label), sub: t(v.sub), icon: v.icon, path: "__" + k + "__" })), ...(p.config.more || []), { label: t("Home Assistant"), sub: t("Instellingen"), icon: "mdi:cog-outline", path: "/config" }, { label: t("Profiel"), sub: t("gebruiker en thema"), icon: "mdi:account-circle-outline", path: "/profile" }, ...(locked(p) ? [] : [{ key: "settings", label: t("HaCasa instellingen"), sub: t("kamers, kaarten, foto's"), icon: "mdi:tune", path: "__settings__" }])];
+  ...(canEdit(p) && !p.page && !p.settings ? [{ label: p.room?.page ? t("Pagina bewerken") : p.room ? t("Kamer bewerken") : t("Startpagina bewerken"), sub: t("kaarten toevoegen, verbergen en ordenen"), icon: "mdi:pencil-outline", wide: true, action: () => p.startEdit(p.room?.id || "home") }] : []), ...navPages(p, "more").map(r => ({ key: r.id, label: r.name, sub: t("Pagina"), icon: r.icon || "mdi:view-dashboard-outline", path: "__" + r.id + "__" })), ...Object.entries(PAGES).filter(([k]) => !libHidden(p, k)).map(([k, v]) => ({ key: k, label: t(v.label), sub: t(v.sub), icon: v.icon, path: "__" + k + "__" })), ...(p.config.more || []), { label: t("Home Assistant"), sub: t("Instellingen"), icon: "mdi:cog-outline", path: "/config" }, { label: t("Profiel"), sub: t("gebruiker en thema"), icon: "mdi:account-circle-outline", path: "/profile" }, ...(locked(p) ? [] : [{ key: "settings", label: t("HaCasa instellingen"), sub: t("kamers, kaarten, foto's"), icon: "mdi:tune", path: "__settings__" }])];
 
 const ONE_ENTITY = ["switch", "fan", "lock", "vacuum", "humidifier", "cover", "climate", "sensor"];
 export function renderPopup(p, pop) {
@@ -540,11 +541,12 @@ export function renderPopup(p, pop) {
       const def = DEFAULT_TYPES.find(x => x.type === pop.ctype); if (!def) return nothing;
       return html`<div class="popup wide cardf"><h2><span>${t("Kaartstandaard")}<span class="rm"> · ${t(def.label)}</span></span> ${hbtns(p, pop)}</h2><div class="big">${t(def.label)}</div><div class="sub">${t("Zo zien deze kaarten eruit; bewaren met Opslaan bovenaan de instellingen")}</div>${defaultsForm(p, pop)}</div>`;
     }
+    case "block": case "blockadd": case "boardcol": case "cpage": return canEdit(p) ? boardPopup(p, pop) : nothing;   // pages with columns (boards.js)
     case "pilledit": {   // the status pills of one page, edited from the page itself (hold a pill, or tap it in edit mode), with that pill open
       const key = pop.key, own = p.userConfig?.pages?.[key] || {}, cur = p.pageCfg(key);
       const d = pop.draft || { pills: cur.pills ? cur.pills.map(x => ({ ...x })) : undefined };
       const upd = patch => p.openPopup({ ...pop, draft: { ...d, ...patch } });
-      const where = key === "home" ? t("Startpagina") : p.rooms.find(r => r.id === key)?.name || key;
+      const where = pageTitle(p, key);
       return html`<div class="popup wide"><h2>${t("Statuspillen")} ${hbtns(p, pop)}</h2><div class="big">${where}</div>
         ${pillEditor(p, pop, key, d, upd)}
         <div class="foot"><div class="modes n2">
@@ -746,7 +748,7 @@ export function renderPopup(p, pop) {
  *  change goes straight into the studio's draft (see openPopup in panel.js) */
 export function pagePanel(p, pop, side = false) {
   const hass = p.hass;
-  const key = pop.key, isHome = key === "home", r = isHome ? null : p.rooms.find(x => x.id === key); if (!isHome && !r) return nothing;
+  const key = pop.key, isHome = key === "home", r = isHome ? null : anyRoom(p, key), own = pageDef(p, key), board = boardOf(p, key); if (!isHome && !r) return nothing;
   // the background can be for some devices only (picked above the preview, looks.js): it then reads and writes what that kind has;
   // the rest of the page is the same on every device. Another choice there starts the draft again
   const lk = lookFor(p), raw = p.rawConfig || p.config, view = lk ? withLook(raw, lk) : raw;
@@ -758,20 +760,21 @@ export function pagePanel(p, pop, side = false) {
   const drag = (ev, k) => dragRows(ev, k, order => p.openPopup({ ...pop, draft: { ...d, order }, drag: k }), order => p.openPopup({ ...pop, draft: { ...d, order }, drag: undefined }));
   const kinds = TICKER_KINDS()[isHome ? "home" : "room"];
   // one page, five tabs; the options of a tab show only there, the buttons stay at the bottom
-  const tab = pop.tab || "head", tabs = [["head", t("Kop")], ["widget", t("Widget")], ["bg", t("Achtergrond")], ["cards", t("Kaarten")], ["ticker", t("Meldingenregel")], ["dyn", t("Dynamisch")]];
+  const tab = board && !["bg", "cards"].includes(pop.tab) ? "head" : pop.tab || "head", tabs = [["head", t("Kop")], ["widget", t("Widget")], ["bg", t("Achtergrond")], ["cards", t("Kaarten")], ["ticker", t("Meldingenregel")], ["dyn", t("Dynamisch")]].filter(([k]) => !board || ["head", "bg"].includes(k) || (k === "cards" && !own));
   const opt = (k, list) => html`<div class="seg">${list.map(([v, l]) => html`<button class=${(d[k] ?? "") === v ? "on" : ""} @click=${() => upd({ [k]: v || undefined })}>${l}</button>`)}</div>`;
   const body = {
     head: () => html`<div class="ptab">
         <div class="form">
-          <label class="f" @click=${labelClick}><span>${t("Titel")}</span><input type="text" .value=${d.title || ""} placeholder=${isHome ? (p.config.home?.greeting || t("automatisch (Goedemorgen …)")) : (p.hass.areas?.[key]?.name || r.name)} @change=${e => upd({ title: e.target.value || undefined })}></label>
-          ${html`
+          <label class="f" @click=${labelClick}><span>${t("Titel")}</span><input type="text" .value=${d.title || ""} placeholder=${isHome ? (p.config.home?.greeting || t("automatisch (Goedemorgen …)")) : own?.name || (p.hass.areas?.[key]?.name || r.name)} @change=${e => upd({ title: e.target.value || undefined })}></label>
+          ${own ? html`<div class="f"><span>${t("Pagina")}<small>${p.pagePath(key)}</small></span><button @click=${() => p.openPopup({ type: "cpage", id: key })}>${t("Naam en adres")}</button></div>` : nothing}
+          ${board ? field(t("Titel boven de pagina"), check(!d.noHead, v => upd({ noHead: v ? undefined : true })), t("uit = alleen de statuspillen, dan blijft er meer plek voor de blokken")) : html`
           ${field(t("Temperatuur"), select(hass, "sensor", d.temperature, v => upd({ temperature: v || undefined }), { none: true, empty: isHome ? t("gemiddelde van de kamers") : t("automatisch (sensoren in de kamer)"), filter: s => s.attributes.device_class === "temperature" }))}
           ${field(t("Luchtvochtigheid"), select(hass, "sensor", d.humidity, v => upd({ humidity: v || undefined }), { none: true, empty: isHome ? t("gemiddelde van de kamers") : t("automatisch (sensoren in de kamer)"), filter: s => s.attributes.device_class === "humidity" }))}`}
           ${headerSensorFields(p, d.headerSensors, sensors => upd({ headerSensors: sensors }))}
         </div>
-        <div class="prow" style="margin-top:18px"><span>${t("Eigen regels")}</span><b>Jinja</b></div>
+        ${board ? nothing : html`<div class="prow" style="margin-top:18px"><span>${t("Eigen regels")}</span><b>Jinja</b></div>
         <div class="form lines">${(d.lines || []).map((l, i) => html`<div class="lrow">${iconInput(p, l.icon, v => upd({ lines: d.lines.map((x, j) => j === i ? { ...x, icon: v } : x) }), "mdi:text")}<input type="text" .value=${l.text || ""} placeholder=${t("template, bv. {{ states('sensor.x') }} °C")} @change=${e => upd({ lines: d.lines.map((x, j) => j === i ? { ...x, text: e.target.value } : x) })}><button @click=${() => upd({ lines: d.lines.filter((_, j) => j !== i) })}>×</button></div>`)}
-          <button class="addline" @click=${() => upd({ lines: [...(d.lines || []), { icon: "mdi:text", text: "" }] })}>${t("+ eigen regel")}</button></div>
+          <button class="addline" @click=${() => upd({ lines: [...(d.lines || []), { icon: "mdi:text", text: "" }] })}>${t("+ eigen regel")}</button></div>`}
         ${pillEditor(p, pop, key, d, upd)}
         </div>`,
     bg: () => { const mode = pageMode(d), def = p.pickBg(r?.pic ? [r.pic] : defaultList(p, r)), base = d.image || def.raw, tl = (d.times || []).filter(x => x.image);
@@ -800,12 +803,12 @@ export function pagePanel(p, pop, side = false) {
         </div>
         </div>`; },
     cards: () => html`<div class="ptab">
-        <div class="form">${field(t("Rijen kaarten"), opt("cardRows", [["", t("zoals ingesteld")], ["1", t("1 rij")], ["2", t("2 rijen")]]), t("op een groot scherm; anders de keuze in Instellingen → Weergave"))}
-          ${isHome ? nothing : field(t("Onbereikbare apparaten verbergen"), check(!d.showDown, v => upd({ showDown: v ? undefined : true })), t("uit = ze blijven gedimd op de pagina staan; kaarten die je zelf toevoegde blijven altijd staan"))}</div>
+        <div class="form">${own ? nothing : field(t("Pagina met kolommen"), check(!!board, v => (v ? boardOn : boardOff)(p, key)), t("blokken in kolommen in plaats van een rij kaarten; de kaarten blijven bewaard"))}${board ? nothing : html`${field(t("Rijen kaarten"), opt("cardRows", [["", t("zoals ingesteld")], ["1", t("1 rij")], ["2", t("2 rijen")]]), t("op een groot scherm; anders de keuze in Instellingen → Weergave"))}
+          ${isHome ? nothing : field(t("Onbereikbare apparaten verbergen"), check(!d.showDown, v => upd({ showDown: v ? undefined : true })), t("uit = ze blijven gedimd op de pagina staan; kaarten die je zelf toevoegde blijven altijd staan"))}`}</div>${board ? nothing : html`
         <div class="prow" style="margin-top:18px"><span>${t("Kaarten")}</span><b>${t("{a} van {b} zichtbaar", { a: all.length - hid.size, b: all.length })}</b></div>
         <ul class="plist" data-drag>${all.map((c, i) => html`<li data-k=${c.key} class=${[hid.has(c.key) ? "off" : "", pop.drag === c.key ? "drag" : ""].join(" ")}><span class="grip" title=${t("Sleep om te verplaatsen")} @pointerdown=${ev => drag(ev, c.key)}><ha-icon icon="mdi:drag"></ha-icon></span><div>${c.label}<small>${c.key.includes(".") || c.key.startsWith("device:") ? c.key : ""}</small></div>
           <span class="btns"><button title=${hid.has(c.key) ? t("Tonen") : t("Verbergen")} @click=${() => upd({ hidden: hid.has(c.key) ? d.hidden.filter(k => k !== c.key) : [...d.hidden, c.key] })}><ha-icon icon=${hid.has(c.key) ? "mdi:eye-outline" : "mdi:eye-off-outline"}></ha-icon></button><button title=${t("Omhoog")} ?disabled=${i === 0} @click=${() => move(i, -1)}>↑</button><button title=${t("Omlaag")} ?disabled=${i === all.length - 1} @click=${() => move(i, 1)}>↓</button></span></li>`)}
-          ${!all.length ? html`<li class="pempty"><div>${t("Geen kaarten op deze pagina")}</div></li>` : nothing}</ul>
+          ${!all.length ? html`<li class="pempty"><div>${t("Geen kaarten op deze pagina")}</div></li>` : nothing}</ul>`}
         </div>`,
     widget: () => widgetTab(p, key, d, upd, side),
     dyn: () => dynPageTab(p, key, d, upd),
@@ -822,21 +825,23 @@ export function pagePanel(p, pop, side = false) {
     const fold = (k, l) => { const id = "page|" + k, open = p.sgrpOpen === id;
       return html`<section class=${open ? "sgrp fold open" : "sgrp fold"} data-g=${l}><h3><button aria-expanded=${open ? "true" : "false"} @click=${() => { p.sgrpOpen = open ? null : id; p.requestUpdate(); }}><span>${l}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button></h3>${open ? html`<div class="popup pinline pagep">${body[k]()}</div>` : nothing}</section>`; };
     return html`${tabs.map(([k, l]) => fold(k, l))}
-      <div class="pgreset"><button @click=${() => p.savePage(key, null).then(() => { p.spage = { type: "page", key }; })}><ha-icon icon="mdi:restore"></ha-icon>${t("Deze pagina herstellen")}</button></div>`;
+      <div class="pgreset"><button @click=${() => p.savePage(key, kept(p, key)).then(() => { p.spage = { type: "page", key }; })}><ha-icon icon="mdi:restore"></ha-icon>${t("Deze pagina herstellen")}</button></div>`;
   }
-  return html`<div class="popup wide pagep"><h2>${t("Pagina instellen")} ${hbtns(p, pop)}</h2><div class="big">${isHome ? t("Startpagina") : r.name}</div><div class="sub">${t("Titel, foto, kaarten en de meldingenregel van deze pagina")}</div>
+  return html`<div class="popup wide pagep"><h2>${t("Pagina instellen")} ${hbtns(p, pop)}</h2><div class="big">${pageTitle(p, key)}</div><div class="sub">${t("Titel, foto, kaarten en de meldingenregel van deze pagina")}</div>
     <div class="seg ptabs" role="tablist">${tabs.map(([k, l]) => html`<button role="tab" aria-selected=${k === tab ? "true" : "false"} class=${k === tab ? "on" : ""} @click=${() => p.openPopup({ ...pop, draft: d, tab: k })}>${l}</button>`)}</div>
     ${body[tab]()}
     <div class="foot"><div class="modes n3">
       <button class="on" @click=${() => commitPage(p, key, d)}>${t("Opslaan")}</button>
-      <button @click=${() => p.savePage(key, null)}>${t("Herstel")}</button>
+      <button @click=${() => p.savePage(key, kept(p, key))}>${t("Herstel")}</button>
       <button data-close>${t("Annuleren")}</button></div></div></div>`;
 }
+/** what "restore this page" leaves alone: the blocks in its columns, they are the page itself */
+const kept = (p, key) => { const { board } = p.pageCfg(key); return board ? { board } : null; };
 /** a page's draft into the user settings: Save in the popup, every change in the studio's side panel */
 export async function commitPage(p, key, d) {
   const isHome = key === "home", lk = lookFor(p), baseBg = () => { const c = p.rawConfig || p.config; return isHome ? pageBg(c, "home") : c.pages?.[key] || {}; };
   if (isHome) { const hm = { ...(p.userConfig?.home || {}), temperature: d.temperature, humidity: d.humidity, headerSensors: d.headerSensors }; if (hm.temperature !== p.userConfig?.home?.temperature || hm.humidity !== p.userConfig?.home?.humidity || JSON.stringify(hm.headerSensors) !== JSON.stringify(p.userConfig?.home?.headerSensors) || !!d.wxMobile !== !!p.config.home?.wxMobile) await p.saveGlobal({ home: { temperature: d.temperature, humidity: d.humidity, headerSensors: d.headerSensors, wxMobile: d.wxMobile || undefined } }); }
-  const page = { title: d.title, image: d.image, dim: d.dim, bgBlur: d.bgBlur, bgPos: d.bgPos, bgMove: d.bgMove, wash: d.wash, washColor: d.washColor, washA: d.washA, weather: d.weather, cardRows: d.cardRows, showDown: d.showDown, bgMode: d.bgMode, times: (d.times || []).filter(x => x.from && x.image).length ? d.times.filter(x => x.from && x.image) : undefined, imageNight: d.imageNight, nightBy: d.nightBy, imageLit: d.imageLit, fx: (d.fx || []).filter(f => f.entity && f.at).length ? d.fx.filter(f => f.entity && f.at) : undefined, temperature: isHome ? undefined : d.temperature, humidity: isHome ? undefined : d.humidity, headerSensors: isHome ? undefined : d.headerSensors, lines: (d.lines || []).filter(l => l.text).length ? d.lines.filter(l => l.text) : undefined, hidden: d.hidden.length ? d.hidden : undefined, order: d.order.length ? d.order : undefined, ticker: Object.values(d.ticker).some(v => v === false) ? Object.fromEntries(Object.entries(d.ticker).filter(([, v]) => v === false)) : undefined, tickerSkip: d.tickerSkip.length ? d.tickerSkip : undefined, tickerWhen: d.tickerWhen, add: d.add, keep: d.keep, pills: d.pills, dyn: d.dyn && Object.keys(d.dyn).length ? d.dyn : undefined, widgets: d.widgets };
+  const page = { board: p.pageCfg(key).board, noHead: d.noHead, title: d.title, image: d.image, dim: d.dim, bgBlur: d.bgBlur, bgPos: d.bgPos, bgMove: d.bgMove, wash: d.wash, washColor: d.washColor, washA: d.washA, weather: d.weather, cardRows: d.cardRows, showDown: d.showDown, bgMode: d.bgMode, times: (d.times || []).filter(x => x.from && x.image).length ? d.times.filter(x => x.from && x.image) : undefined, imageNight: d.imageNight, nightBy: d.nightBy, imageLit: d.imageLit, fx: (d.fx || []).filter(f => f.entity && f.at).length ? d.fx.filter(f => f.entity && f.at) : undefined, temperature: isHome ? undefined : d.temperature, humidity: isHome ? undefined : d.humidity, headerSensors: isHome ? undefined : d.headerSensors, lines: (d.lines || []).filter(l => l.text).length ? d.lines.filter(l => l.text) : undefined, hidden: d.hidden.length ? d.hidden : undefined, order: d.order.length ? d.order : undefined, ticker: Object.values(d.ticker).some(v => v === false) ? Object.fromEntries(Object.entries(d.ticker).filter(([, v]) => v === false)) : undefined, tickerSkip: d.tickerSkip.length ? d.tickerSkip : undefined, tickerWhen: d.tickerWhen, add: d.add, keep: d.keep, pills: d.pills, dyn: d.dyn && Object.keys(d.dyn).length ? d.dyn : undefined, widgets: d.widgets };
   // for some devices only: the page keeps the background all devices have, and this kind gets its own (none when it is the same)
   if (lk) { const b = baseBg(); for (const k of BG_KEYS) page[k] = b[k]; }
   await p.savePage(key, page, true);

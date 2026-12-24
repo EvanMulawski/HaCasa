@@ -8,7 +8,7 @@ import { pressDir, pressFor, cardCfg, icoFor, infoCls, ovr, dot } from "./cards.
 import { ua } from "./naps.js";
 
 export const GRAPH_HOURS = [3, 6, 12, 24, 48, 168];
-const DC_ICON = { temperature: "mdi:thermometer", humidity: "mdi:water-percent", power: "mdi:lightning-bolt-outline", energy: "mdi:lightning-bolt-outline", illuminance: "mdi:brightness-6", pressure: "mdi:gauge", battery: "mdi:battery", carbon_dioxide: "mdi:molecule-co2", pm25: "mdi:blur", signal_strength: "mdi:wifi" };
+export const DC_ICON = { temperature: "mdi:thermometer", humidity: "mdi:water-percent", power: "mdi:lightning-bolt-outline", energy: "mdi:lightning-bolt-outline", illuminance: "mdi:brightness-6", pressure: "mdi:gauge", battery: "mdi:battery", carbon_dioxide: "mdi:molecule-co2", pm25: "mdi:blur", signal_strength: "mdi:wifi" };
 // by unit only when the sensor has no device class or icon of its own; "%" says nothing (CPU load, battery, humidity …) (#270)
 const UNIT_SVG = { "°C": "thermometer", "°F": "thermometer", W: "lightning", kW: "lightning", kWh: "electric", Wh: "electric", "m³": "gas", lx: "sun" };
 const DC_SVG = { temperature: "thermometer", humidity: "water", power: "lightning", energy: "electric", gas: "gas", illuminance: "sun", signal_strength: "access_point", data_rate: "chart", data_size: "chart" };
@@ -33,7 +33,7 @@ export async function loadGraph(p, g) {
 
 /** smooth line with a soft fill; the viewBox is stretched, so the stroke keeps its width via vector-effect */
 const W = 300, H = 40;
-function line(pts) {
+export function line(pts) {
   if (!pts || pts.length < 2) return svg`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${H - 2}" y2="${H - 2}" style="stroke:var(--hc-fill-7)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>`;
   const lo = Math.min(...pts), hi = Math.max(...pts), span = hi - lo || 1, pad = 3;
   const xy = pts.map((v, i) => [i / (pts.length - 1) * W, H - pad - (v - lo) / span * (H - 2 * pad)]);

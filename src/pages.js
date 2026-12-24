@@ -37,8 +37,10 @@ export const LIB_PAGES = () => [MEDIA_PAGE, MUSIC_PAGE, PHOTO_PAGE];
 /** the overview pages one can move into the room bar or switch off (Settings → Pages → Extra pages); default under More */
 export const OVERVIEW_PAGES = ["sensoren", "energie", "beveiliging", "automatiseringen", "systeem"];
 export const pageMode = (p, key) => OVERVIEW_PAGES.includes(key) ? p.config?.pageModes?.[key] || "more" : "more";
+/** the library pages sit in the bar with the rooms: rooms out of the bar (Settings › Top bar) moves them to More too */
+export const libInBar = (p, lp) => p.config?.navRooms !== false && lp.inBar(p);
 /** a library page that is not shown under More: nothing to show, or already in the room bar */
-export const libHidden = (p, key) => { const lp = LIB_PAGES().find(x => x.key === key); return pageMode(p, key) !== "more" || (!!lp && (!lp.ready(p) || lp.inBar(p))); };
+export const libHidden = (p, key) => { const lp = LIB_PAGES().find(x => x.key === key); return pageMode(p, key) !== "more" || (!!lp && (!lp.ready(p) || libInBar(p, lp))); };
 
 const sec = (title, cards, meta = "") => cards.length ? html`<section class="sec"><h3>${title}${meta ? html`<b>${meta}</b>` : nothing}</h3><div class="cgrid">${cards}</div></section>` : nothing;
 /** a plain card: name, state, optional label and icon */

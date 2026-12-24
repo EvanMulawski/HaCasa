@@ -1,4 +1,5 @@
 // Search bar under the navigation: rooms, pages and entities. Tap = open the matching popup (or HA's dialog).
+import { customPages } from "./boards.js";
 import { html, nothing } from "lit";
 import { anyIco } from "./cards.js";
 import { t, locale } from "./i18n.js";
@@ -33,6 +34,7 @@ export function searchResults(p, q) {
   const hit = s => (s || "").toLowerCase().includes(q), starts = s => (s || "").toLowerCase().startsWith(q);
   const hits = [];
   for (const r of p.rooms) if (hit(r.name)) hits.push({ label: r.name, sub: t("Kamer"), icon: "mdi:floor-plan", rank: starts(r.name) ? 0 : 1, go: () => { p.search = ""; p.go(r); } });
+  for (const x of customPages(p.config)) if (hit(x.name)) hits.push({ label: x.name, sub: t("Pagina"), icon: x.icon || "mdi:view-dashboard-outline", rank: starts(x.name) ? 0 : 1, go: () => { p.search = ""; p.goKey(x.id); } });
   for (const [k, v] of Object.entries(PAGES)) if (pageMode(p, k) !== "off" && hit(t(v.label))) hits.push({ label: t(v.label), sub: t("Pagina"), icon: v.icon, rank: starts(t(v.label)) ? 0 : 1, go: () => { p.search = ""; p.goPath("__" + k + "__"); } });
   const inRoom = new Map(); for (const r of p.rooms) for (const e of r.ents.all) inRoom.set(e.id, { e, r });
   for (const s of Object.values(p.hass.states)) {

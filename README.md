@@ -6,6 +6,15 @@ The changes below are on top of HaCasa Nova 3.2.0.
 
 ## Added
 
+### Your own pages
+
+- **Pages with columns.** Make extra pages with their own name, icon and address (`/-/page/<address>`), in the top bar, under More or only reachable through a link. Add them under Settings > Pages > Your own pages.
+- **Columns on the home page and rooms.** Either can swap its row of cards for columns: gear > Cards > Page with columns. The cards are kept if you switch back.
+- **Blocks.** Small tiles, headings, clock, current weather, daily and hourly forecast, wind, thermostat, garage door, graph, number with + and −, list, camera picture, camera stream, NWS alerts, weather radio and any HaCasa card. In edit mode, tap a block to change it and drag it by its handle.
+- **Colors by value.** A tile or list can turn yellow, red, green or blue at a value you set, or when it differs from another entity.
+- **Thermostat requests through a helper.** With a request helper set, + and − change that `input_number` and never the thermostat. Your own automation passes the request on.
+- **Rooms out of the top bar.** The bar then shows only Home and your own pages. The rooms still exist.
+
 ### Lights and covers
 
 - **Dimming on or off per light card.** Turned off, the card only switches the light on and off.

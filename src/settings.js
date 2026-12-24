@@ -1,3 +1,4 @@
+import { anyRoom, pageTitle, pageList } from "./boards.js";
 import { phSheet, closeSheet } from "./studio.js";
 import { birthdayDays, tickerCalendars } from "./extras2.js";
 import { wasteFields } from "./waste-fields.js";
@@ -107,7 +108,7 @@ export function settingsHistory(p) {
 const AREAS = [
   [["theme", "themeMode", "themeCss", "themeKeep", "font", "reflect", "noReflect", "pageWeather", "cardRows", "sideMargin", "noMotion", "perfMode", "looks"], "Uiterlijk"],
   [["language", "timeFormat"], "Taal en tijd"],
-  [["pages", "roomImage", "homeImage", "pageBg", "more"], "Pagina's"],
+  [["pages", "customPages", "roomImage", "homeImage", "pageBg", "more"], "Pagina's"],
   [["rooms", "maxRooms", "title", "nav", "topbar"], "Bovenbalk"],
   [["fest"], "Feestdagen en seizoenen"],
   [["dyn", "devices"], "Dynamisch"],
@@ -303,7 +304,7 @@ export function renderSettings(p) {
   const goRow = (title, state, onclick, sub) => INDEX ? nothing : side ? html`<section class="sgrp fold" data-g=${title}><h3><button @click=${onclick}><span>${title}</span><small>${state}</small><ha-icon icon="mdi:chevron-right"></ha-icon></button></h3></section>`
     : html`<section class="sgrp" data-g=${title}><h3>${title}</h3><div class="list">${fdiv(title, html`<button @click=${onclick}>${t("Instellen")}</button>`, sub)}</div></section>`;
   const go = (label, onclick) => html`<button @click=${onclick}>${label}</button>`;
-  const pageName = key => key === "home" ? t("Startpagina") : (p.rooms.find(r => r.id === key)?.name || key);
+  const pageName = key => key === "home" ? t("Startpagina") : pageTitle(p, key);
   const cardSummary = c => [c.hideWarn && t("waarschuwing uit"), c.hideUv && t("UV uit"), c.hideAqi && t("luchtkwaliteit uit"), c.name && t("naam: {n}", { n: c.name }), c.icon && t("icoon: {n}", { n: c.icon }), c.tap === "popup" && t("tikken opent details"), c.confirm && t("Eerst bevestigen").toLowerCase(), c.measureOnly && t("Alleen meten").toLowerCase(), c.hidden && t("verborgen"), c.showOn === "phone" && t("alleen op telefoon"), c.showOn === "desktop" && t("alleen op tablet en computer"), c.noColor && t("kleur uit"), c.noDim && t("dimmen uit"), c.noPosition && t("positie kiezen uit"), c.noArt && t("albumhoes uit"), c.noMode && t("modusknoppen uit"), c.noPreset && t("thuis/weg uit"), c.live && t("live beeld"), c.webrtc && "WebRTC", c.noAppliance && t("apparaatfuncties uit"), c.threshold != null && t("drempel {n} W", { n: c.threshold })].filter(Boolean).join(" · ");
   const ename = id => id && hass.states[id] ? hass.states[id].attributes.friendly_name || id : null;
   const phOn = phoReady(p) || d.photos?.off === true, muOn = muPlayers(p).length > 0 || !!d.music;
@@ -358,6 +359,7 @@ export function renderSettings(p) {
       ${grp(t("Bovenbalk"), () => html`
         ${split && !admin ? nothing : field(t("Titel"), text(d.title, v => set("title", v), t("Thuis") + "."), t("linksboven in de navigatie"))}
         ${field(t("Navigatie"), html`<select @change=${e => set("navMode", e.target.value || undefined)}><option value="" ?selected=${d.navMode !== "floors"}>${t("per kamer")}</option><option value="floors" ?selected=${d.navMode === "floors"}>${t("per verdieping, kamers in een uitklapmenu")}</option></select>`, Object.keys(hass.floors || {}).length ? t("verdiepingen komen uit Home Assistant (Instellingen › Ruimtes)") : t("nog geen verdiepingen in Home Assistant: maak ze aan bij Instellingen › Ruimtes"))}
+        ${field(t("Kamers in de balk"), check(d.navRooms !== false, v => set("navRooms", v ? undefined : false)), t("uit = alleen Thuis en je pagina's in de balk; de kamers blijven bestaan"))}
         ${!Array.isArray(d.rooms) ? field(t("Maximum"), number(d.maxRooms, v => set("maxRooms", v || undefined)), t("alleen in de automatische stand: leeg = alle ruimtes met apparaten (3.0 stopte stil bij 9)")) : nothing}
         ${fdiv(t("Kamers in de navigatie"), html`<span class="sval">${d.dyn?.activeRooms?.on ? t("{n} zichtbaar · volgorde volgt wat er aan staat", { n: selected.length }) : t("{n} zichtbaar · volgorde = navigatie", { n: selected.length })}</span>`, t("welke kamers in het midden staan en in welke volgorde; ook de kamerpagina's"))}
         <ul class="rooms" data-drag>
@@ -388,6 +390,7 @@ export function renderSettings(p) {
             ${Object.keys(pc).length || (key === "home" && homeOwn(d)) ? html`<button class="ib" title=${t("Herstel")} aria-label=${t("Herstel")} @click=${() => { const pages = { ...d.pages }; delete pages[key]; setAll({ pages, ...(key === "home" && homeOwn(d) ? { homeImage: HOME_PHOTO } : {}) }); }}><ha-icon icon="mdi:restore"></ha-icon></button>` : nothing}<button class="ib" title=${t("Instellingen")} aria-label=${t("Instellingen")} @click=${() => p.openPopup({ type: "page", key })}><ha-icon icon="mdi:cog-outline"></ha-icon></button></li>`; })}
           <li class="on"><span>${t("Sensoren")}</span><button class="ib" title=${t("Instellingen")} aria-label=${t("Instellingen")} @click=${() => p.openPopup({ type: "sensorPageSettings" })}><ha-icon icon="mdi:cog-outline"></ha-icon></button></li></ul>`,
         { foot: t("per pagina: titel, foto, kop, kaarten en de meldingenregel. Sneller: houd de titel van een pagina ingedrukt.") })}
+      ${grp(t("Eigen pagina's"), () => INDEX ? fdiv(t("Eigen pagina's"), nothing, t("pagina's met tegels en blokken in kolommen")) : pageList(p), { foot: t("een eigen pagina heeft kolommen met tegels en blokken, en een eigen adres. Ook de startpagina en een kamer kunnen kolommen krijgen: tandwiel → Kaarten → Pagina met kolommen.") })}
       ${grp(t("Extra pagina's"), () => [["media", t("Mediatheek"), t("films en series van je mediaserver"), true], ["music", t("Muziek"), t("je bibliotheek uit Music Assistant"), muOn], ["photos", t("Foto's"), t("uit de mediabronnen van Home Assistant"), phOn]].filter(x => x[3]).map(([k, l, sub]) => { const c = d[k] || {}, cur = c.off === true ? "off" : c.room === false ? "more" : "bar";
           return field(l, houseLock(pills([{ v: "bar", l: t("in de kamerbalk") }, { v: "more", l: t("onder Meer") }, { v: "off", l: t("uit") }], cur, "bar", v => set(k, { ...c, off: v === "off" ? true : undefined, room: v === "more" ? false : undefined }))),
             houseEditable() ? sub : `${sub} · ${t("alleen een beheerder kan dit wijzigen")}`, houseMark()); }).concat(
@@ -573,7 +576,7 @@ export function renderSettings(p) {
         ${ad ? nothing : p.thEd && tab === "look" && !results ? html`<button class="sback pgback" @click=${() => { p.thEd = null; toTop(p); }}><ha-icon icon="mdi:chevron-left"></ha-icon>${cat.label}</button>
         <div class="shead"><ha-icon icon="mdi:palette-outline"></ha-icon><div><h2>${t("Eigen thema")}</h2><p>${t("Eén CSS-bestand dat HaCasa restylet. Wat je kiest zie je meteen in het voorbeeld.")}</p></div></div>
         <div class="scols one">${themeEditor(p)}</div>` : sp ? html`${p._phEdit ? nothing : html`<button class="sback pgback" @click=${() => { p.spage = null; p.sgrpOpen = null; toTop(p); }}><ha-icon icon="mdi:chevron-left"></ha-icon>${cat.label}</button>`}
-        <div class="shead"><ha-icon icon=${sp.key === "home" ? "mdi:home-outline" : hass.areas?.[sp.key]?.icon || "mdi:door-open"}></ha-icon><div><h2>${pageName(sp.key)}</h2><p>${t("Instellingen van deze pagina: kop, achtergrond, kaarten en de meldingenregel")}</p></div></div>
+        <div class="shead"><ha-icon icon=${sp.key === "home" ? "mdi:home-outline" : hass.areas?.[sp.key]?.icon || anyRoom(p, sp.key)?.icon || "mdi:door-open"}></ha-icon><div><h2>${pageName(sp.key)}</h2><p>${t("Instellingen van deze pagina: kop, achtergrond, kaarten en de meldingenregel")}</p></div></div>
         <div class="scols">${p._phEdit ? nothing : addButton(p, sp.key)}${pagePanel(p, sp, true)}</div>` : html`${cat.in && !ad ? html`<button class="sback pgback" @click=${() => leaveFest(p)}><ha-icon icon="mdi:chevron-left"></ha-icon>${p._festFrom?.spage ? pageName(p._festFrom.spage.key) : cats.find(c => c.id === (p._festFrom?.stab || cat.in))?.label}</button>` : nothing}<div class="shead"><ha-icon icon=${cat.icon}></ha-icon><div><h2>${cat.label}</h2><p>${cat.note || cat.sub}${split && HOUSE_TABS.has(cat.id) ? html` <b class="shouse-n">${t("Deze instellingen gelden voor iedereen in huis.")}</b>` : nothing}</p></div></div>
         <div class="scols">${content[tab]()}</div>`}
       </div>

@@ -46,6 +46,8 @@ import { updateStyles } from "./updatepop.js";
 import { unsavedStyles } from "./unsaved.js";
 import { studioStyles } from "./studio.js";
 import { themeStyles } from "./themes.js";
+import { blockStyles } from "./blocks.js";
+import { boardStyles } from "./boards.js";
 import { INK, ALIASES, SURFACES } from "./tokens.js";
 
 // Started from our own Homio-style mockup; scoped to the panel host.
@@ -1248,6 +1250,8 @@ const nova = css`
   ${unsafeCSS(planesPopStyles)}
   ${unsafeCSS(planesDrawStyles)}
   ${unsafeCSS(topbarStyles)}
+  ${unsafeCSS(blockStyles)}
+  ${unsafeCSS(boardStyles)}
   ${unsafeCSS(liveAlertStyles)}
   ${unsafeCSS(iconPickerStyles)}
   ${unsafeCSS(featureStyles)}

@@ -36,7 +36,7 @@ export const defaultBg = c => ({ ...(c?.pageBg || {}), image: c?.roomImage === u
 const expand = (v, room) => !v ? [] : !v.includes("{slug}") ? [v]
   : [...new Set(room ? [room.slug, slug(room.id)].map(x => v.replace("{slug}", x)) : [v.replace("{slug}", "home")])];
 /** what the default gives this room (null: the start page) right now, best first: a photo that isn't there falls to the next */
-export function defaultList(p, room) { const d = defaultBg(p.config); return [...expand(timedImage(d, undefined, p.bgEnv), room), ...expand(d.image, room), ...(!room && d.image?.includes("{slug}") ? [HOME_PHOTO] : [])]; }
+export function defaultList(p, room) { if (room?.page) room = null; const d = defaultBg(p.config); return [...expand(timedImage(d, undefined, p.bgEnv), room), ...expand(d.image, room), ...(!room && d.image?.includes("{slug}") ? [HOME_PHOTO] : [])]; }
 /** the page's own background right now, or undefined when it follows the default */
 export function ownNow(p, room) { const pc = pageBg(p.config, room ? room.id : "home"); return timedImage(pc, undefined, p.bgEnv) || pc.image || room?.pic || undefined; }
 export function bgList(p, room) { const own = ownNow(p, room); return own ? [own] : defaultList(p, room); }
@@ -46,7 +46,7 @@ export function bgList(p, room) { const own = ownNow(p, room); return own ? [own
  *  belong to that picture. A colour field from HaCasa has nothing to dim or blur, so it takes only the overlay */
 export function lookOf(p, key) {
   const live = (p.preview || p)._bgLive, lv = (o, page) => live?.page === page ? { ...o, [live.k]: live.v } : o;   // a slider that is being dragged (bgLookFields)
-  const pc = lv(pageBg(p.config, key), key), room = key === "home" ? null : p.rooms?.find(r => r.id === key);
+  const pc = lv(pageBg(p.config, key), key), room = key === "home" ? null : p.rooms?.find(r => r.id === key) || { id: key, page: true };
   const own = ownNow(p, room), field = isAbstract(own) && !isLand(own);
   const d = lv(defaultBg(p.config), ""), { wash, washColor, washA } = pc.wash ? pc : d;
   return { dim: pc.dim ?? (field ? undefined : d.dim), bgBlur: pc.bgBlur ?? (field ? undefined : d.bgBlur), bgPos: own ? pc.bgPos : pc.bgPos || d.bgPos, bgMove: own ? pc.bgMove : pc.bgMove || d.bgMove, wash, washColor, washA };

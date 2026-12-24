@@ -2,6 +2,7 @@
 // The list compares the draft with the saved settings leaf by leaf (a list counts as one value, like the counter in
 // settings.js). The draft is kept in localStorage per user while it differs from what is saved; after a reload the
 // panel offers it back instead of applying it, and Cancel, Done/Save or leaving the settings forget it.
+import { pageTitle } from "./boards.js";
 import { html, nothing } from "lit";
 import { t, locale } from "./i18n.js";
 import { PAGES } from "./pages.js";
@@ -31,7 +32,7 @@ const LABELS = () => ({
   fest: t("Feestdagen en seizoenen"), groups: t("Groepen"), graphs: t("Grafieken"), attention: t("Aandacht"), roomImage: t("Standaardachtergrond"), pageBg: t("Standaardachtergrond"), homeImage: t("Foto startpagina"), imageNight: t("Nachtfoto"), nightBy: t("Wisselen bij"), times: t("Per tijdstip"), bgMode: t("Soort achtergrond"), bgBlur: t("Foto vervagen"), noMotion: t("Beweging"),
   devices: t("Apparaten"), pills: t("Statuspillen"), chips: t("Eigen chips"), more: t("Meer-menu"), pageModes: t("Extra pagina's"), navMode: t("Navigatie"), phoneNav: t("Telefoon"), hideMore: t("Knop Meer"), hideSearch: t("Zoekknop"),
   image: t("Achtergrond"), greeting: t("Begroeting"), lowBattery: t("Batterij bijna leeg"), weather: t("Weer"), situations: t("Situaties"), reflect: t("Reflectie"), cardRows: t("Kaartrijen"), sideMargin: t("Zijmarges"),
-  templates: t("Templatekaarten"), idleMinutes: t("Schermbeveiliging"), saver: t("Schermbeveiliging"), after: t("Starten na"), wake: t("Wakker worden"), night: t("Nacht"), overlay: t("Over elke modus"), schedule: t("Schema"), hidden: t("Verborgen kaarten"), order: t("Volgorde"), dim: t("Helderheid"),
+  customPages: t("Eigen pagina's"), navRooms: t("Kamers in de balk"), board: t("Blokken"), noHead: t("Titel"), templates: t("Templatekaarten"), idleMinutes: t("Schermbeveiliging"), saver: t("Schermbeveiliging"), after: t("Starten na"), wake: t("Wakker worden"), night: t("Nacht"), overlay: t("Over elke modus"), schedule: t("Schema"), hidden: t("Verborgen kaarten"), order: t("Volgorde"), dim: t("Helderheid"),
   bgPos: t("Uitsnede"), bgMove: t("Bewegende achtergrond"), wash: t("Overlay"), washColor: t("Kleur van de overlay"), washA: t("Dekking van de overlay"), lines: t("Eigen regels"), add: t("Toegevoegde kaarten"), keep: t("Toegevoegde kaarten"), ticker: t("Meldingenregel"),
   widgets: t("Widget"), wxMobile: t("Widget op telefoon"), list: t("Op deze pagina"), auto: t("Vanzelf de juiste"), where: t("Vanzelf op"), phone: t("Ook op telefoons"),
   hideWarn: t("Weerwaarschuwing"), hideUv: t("UV-index"), hideAqi: t("Luchtkwaliteit buiten"),
@@ -39,12 +40,12 @@ const LABELS = () => ({
 });
 const words = k => { const s = String(k).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
 const label = k => LABELS()[k] || words(k);
-const pageLabel = (p, k) => k === "home" ? t("Startpagina") : (PAGES[k] && t(PAGES[k].label)) || p.hass?.areas?.[k]?.name || p.rooms?.find(r => r.id === k)?.name || k;
+const pageLabel = (p, k) => k === "home" ? t("Startpagina") : (PAGES[k] && t(PAGES[k].label)) || p.hass?.areas?.[k]?.name || pageTitle(p, k);
 const entName = (p, id) => p.hass?.states?.[id]?.attributes?.friendly_name || id;
 
 /** where a setting lives in Settings: its section (tab), the group in it (to open and flash) and, for a page, the page */
 const LOOK = { theme: "Uiterlijk", themeCss: "Uiterlijk", themeKeep: "Uiterlijk", themeMode: "Uiterlijk", font: "Uiterlijk", reflect: "Uiterlijk", perfMode: "Uiterlijk", noMotion: "Uiterlijk", looks: "Uiterlijk", pageWeather: "Uiterlijk", cardRows: "Uiterlijk", sideMargin: "Uiterlijk", title: "Uiterlijk",
-  language: "Taal en tijd", timeFormat: "Taal en tijd", topbar: "Bovenbalk", navMode: "Bovenbalk", navExpand: "Bovenbalk", maxRooms: "Bovenbalk", rooms: "Bovenbalk", hideMore: "Bovenbalk", hideSearch: "Bovenbalk",
+  language: "Taal en tijd", timeFormat: "Taal en tijd", topbar: "Bovenbalk", navMode: "Bovenbalk", navExpand: "Bovenbalk", maxRooms: "Bovenbalk", rooms: "Bovenbalk", hideMore: "Bovenbalk", navRooms: "Bovenbalk", hideSearch: "Bovenbalk",
   phoneNav: "Op telefoon", bottomTabs: "Op telefoon" };
 const SAVER = { after: "Wanneer", where: "Wanneer", busy: "Wanneer", modes: "Wat er te zien is", how: "Wat er te zien is", mode: "Wat er te zien is", every: "Wat er te zien is", shuffle: "Wat er te zien is", schedule: "Wat er te zien is", overlay: "Over elke modus", wake: "Wakker worden", night: "Nacht" };
 const HOME = { attention: "Aandacht", lowBattery: "Aandacht", quick: "Snelle acties", tickerCalendars: "Regel onder de begroeting", energy: ["conn", "Energie"], calendars: ["conn", "Agenda's"], waste: ["conn", "Afval"],
@@ -57,6 +58,7 @@ function whereOf(path) {
   if (a === "fest") return { tab: "fest" };
   if (a === "topbar" && b === "chips") return { tab: "look", grp: "Eigen chips" };
   if (a in LOOK) return { tab: "look", grp: LOOK[a] };
+  if (a === "customPages") return { tab: "rooms", grp: "Eigen pagina's" };
   if (a === "more") return { tab: "rooms", grp: "Meer-menu" };
   if (a === "pageModes" || a === "media" && b === "off") return { tab: "rooms", grp: "Extra pagina's" };
   if (a === "roomImage" || a === "pageBg") return { tab: "rooms", grp: "Standaardachtergrond" };

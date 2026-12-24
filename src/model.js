@@ -35,6 +35,8 @@ export function entitiesByArea(hass) {
 
 const isOpState = e => e.reg.translation_key === "operation_state" || /_operation_state$/.test(e.id) || isWashDataState(e);   // WashData's state sensor stands in for one (integrations/washdata.js)
 
+/** a room without anything in it (a page of your own: boards.js) */
+export const emptyEnts = () => classify([]);
 function classify(list, config = {}, hass = {}) {
   const r = { lights: [], switches: [], strips: [], media: [], covers: [], climate: [], fans: [], locks: [], vacuums: [], humidifiers: [], scenes: [], cameras: [], appliances: [], power: [], opstate: [], doors: [], windows: [], motion: [], temp: [], hum: [], battery: [], air: [], other: [], values: [], all: list };
   for (const e of list) {

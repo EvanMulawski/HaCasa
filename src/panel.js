@@ -28,6 +28,7 @@ import { lightCard, switchCard, mediaCard, coverCard, climateCard, sensorCard, s
 import { editStrip, editBar, editTools, canEdit, movedOrder } from "./edit.js";
 import { locked, editPopup } from "./lock.js";
 import { renderPopup, moreItems, commitPage } from "./popups.js";
+import { anyRoom, pageAt, pageDef, pageRoom, navPages, boardOf, renderBoard, blockTemplates } from "./boards.js";
 import { inSide, isAdd, openAdd, addOpen, addTrial, fullPop, toSide, fitEdit } from "./addpanel.js";
 import { noteError } from "./errlog.js";
 import { renderSettings, loadUserConfig, saveUserConfig, watchUserConfig, mergeConfig, diffConfig, USER_DATA_KEY } from "./settings.js";
@@ -38,7 +39,7 @@ import { keepFresh } from "./fresh.js";
 import { topPills, topDrop, sideRoom } from "./topbar.js";
 import { wasteOut } from "./waste-card.js";
 import { keepDraft, draftOffer, forgetDraft, diffList } from "./unsaved.js";
-import { renderPage, PAGES, PAGE_ALIAS, PAGE_URL, pageKey, LIB_PAGES, OVERVIEW_PAGES, pageMode } from "./pages.js";
+import { renderPage, PAGES, PAGE_ALIAS, PAGE_URL, pageKey, LIB_PAGES, libInBar, OVERVIEW_PAGES, pageMode } from "./pages.js";
 import { slidesLayer } from "./integrations/photolib.js";
 import { nowPlaying } from "./nowplaying.js";
 import { subscribeNotifications, hourlyToday } from "./extras.js";
@@ -235,7 +236,7 @@ class HacasaNova extends LitElement {
     this.config.templates = cards;
     const lines = Object.entries(this.config.pages || {}).flatMap(([k, pc]) => (pc.lines || []).map((l, i) => ({ id: `line:${k}:${i}`, state: l.text })));
     const overrides = Object.entries(this.config.cards || {}).filter(([, c]) => c.tplState || c.tplSub || c.tplFoot || c.tplVisible).map(([id, c]) => ({ id: "card:" + id, state: c.tplState, label: c.tplSub, foot: c.tplFoot, visible: c.tplVisible }));
-    const list = [...cards.filter(x => x.room !== "none"), ...lines, ...overrides, ...templateInstances(this), ...pillTemplates(this.config), ...chipTemplates(this.config)];   // room "none" = library only, rendered per instance
+    const list = [...cards.filter(x => x.room !== "none"), ...lines, ...overrides, ...templateInstances(this), ...pillTemplates(this.config), ...chipTemplates(this.config), ...blockTemplates(this.config)];   // room "none" = library only, rendered per instance
     const key = JSON.stringify(list.map(x => [x.id, x.state, x.label, x.foot, x.visible]));
     if (key === this._tplKey || !this.hass?.connection?.subscribeMessage) return;
     this._tplKey = key; (this._tplUnsubs || []).forEach(u => { try { u.then ? u.then(f => f(), () => {}) : u(); } catch {} }); this._tplUnsubs = [];
@@ -268,7 +269,7 @@ class HacasaNova extends LitElement {
   }
   get settingsPath() { return this.pagePath("instellingen"); }
   /** a built-in page's address: /<panel>/-/<english name> (#147) */
-  pagePath(key) { return `${this.basePath()}/-/${PAGE_URL[key] || key}`; }
+  pagePath(key) { const own = pageDef(this, key); return `${this.basePath()}/-/${own ? "page/" + encodeURIComponent(own.path || own.id) : PAGE_URL[key] || key}`; }
   /** all: the personal changes of this session also for everyone else (an admin, settings per person: the arrow next to Done) */
   async saveSettings(all = false) { if (this.notLoaded()) return; const chg = all ? diffList(this.draft, this.baseConfig) : [], how = { all: all && isAdmin() && profilesOn() && sharedChanges(chg), list: personalChanges(chg) }; const base = mergeConfig(DEFAULT_CONFIG, this.cardConfig), u = diffConfig(this.draft, base); try { await saveUserConfig(this.hass, u, null, diffConfig(this.baseConfig, base)); } catch (e) { console.warn("[hacasa-nova] save failed", e); noteError("saving the settings", e); this.showToast(t("Opslaan mislukt")); return false; }
     if (how.all) try { await storing(() => applyToAll(this.hass, USER_DATA_KEY, how.list, v => this.hass.callWS({ type: "frontend/set_user_data", key: USER_DATA_KEY, value: v }))); } catch (e) { console.warn("[hacasa-nova] apply to everyone failed", e); this.showToast(t("Opslaan voor iedereen mislukt")); } this.userConfig = u; this.applyConfig(); this._rebase(); forgetDraft(this); this.saved = true; setTimeout(() => this.saved = false, 2500); this.showToast(how.all ? t("Opgeslagen voor iedereen") : t("Instellingen opgeslagen"), 2500, "ok"); return true; }
@@ -287,7 +288,7 @@ class HacasaNova extends LitElement {
     if (this.settings && this.draft) { this.sundo = [...(this.sundo || []), this.draft].slice(-60); this.draft = cfg; }
     else { this._resume = cfg; this.nav(this.settingsPath); }
   }
-  leaveSettings() { this.spage = null; const on = studioKey(this), k = this._cardFrom?.page === on ? this._cardFrom.back : on; this.go(k === "home" ? null : this.rooms.find(r => r.id === k)); }
+  leaveSettings() { this.spage = null; const on = studioKey(this), k = this._cardFrom?.page === on ? this._cardFrom.back : on; this.go(k === "home" ? null : anyRoom(this, k)); }
   /** back to the defaults (a config.json next to the panel is imported again on the next load) */
   /** back to settings from the history (Settings → Backup and info → Earlier settings); what was there goes into the history */
   async restoreSettings(u) {
@@ -390,11 +391,11 @@ class HacasaNova extends LitElement {
       if (this._studioLive) { this._studioLive = false; this.config = this._saved.config; this.userConfig = this._saved.user; this._saved = null; this.rooms = buildRooms(this.hass, this.config); this.home = buildHome(this.hass, this.config, this.rooms, this.notifications); this.subscribeTemplates(); }   // Cancel or away: back to what is saved
       this.draft = null; this.sundo = []; this.pvPage = null; this._cardFrom = null;
     }
-    this.room = !pg && segs[0] !== "-" ? roomAt(segs[0]) || null : null;
+    this.room = segs[0] === "-" ? (segs[1] === "page" && pageRoom(this, pageAt(this, segs[2])?.id)) || null : !pg ? roomAt(segs[0]) || null : null;   // /-/page/<address>: a page of your own (boards.js)
     if (!this.settings) this._backKey = this.room ? this.room.id : "home";   // the page the settings show next to them (studio.js)
     if (this.popup?.type === "weather" && !this.popup.forecast && !this.popup.loading) this.loadForecast();
     const key = this.settings ? "settings" : this.page || (this.room ? this.room.id : "home");
-    if (this._viewKey && key !== this._viewKey) ghost(this, ".title,.strip,.sfade,.page,.empty", "view-out", 240);
+    if (this._viewKey && key !== this._viewKey) ghost(this, ".title,.strip,.sfade,.page,.board,.empty", "view-out", 240);
     this._viewSwitch = key !== this._viewKey; this._viewKey = key;
   }
 
@@ -484,7 +485,9 @@ class HacasaNova extends LitElement {
     this.updateComplete.then(() => this.shadowRoot?.querySelector(".ipick input")?.focus()); }
   /** navigate inside the panel: hash in card mode, history otherwise */
   nav(path) { if (this.hashMode) location.hash = "#" + (path || "/"); else navigate(path); }
-  go(room) { this.drawer = false; this.nav(`${this.basePath()}/${room ? encodeURIComponent(room.slug) : ""}`); this.scrollStrip(0); }
+  /** a room, a page of your own, a built-in page or the start page ("home") by its key */
+  goKey(key) { const r = anyRoom(this, key); if (r || key === "home") { this.popup = null; this.go(r); } else if (PAGES[key]) this.goPath("__" + key + "__"); }
+  go(room) { this.drawer = false; this.nav(room?.page ? this.pagePath(room.id) : `${this.basePath()}/${room ? encodeURIComponent(room.slug) : ""}`); this.scrollStrip(0); }
   goPath(path) {
     this.popup = null; this.drawer = false;
     const m = /^__(\w+)__$/.exec(path || "");
@@ -659,7 +662,7 @@ class HacasaNova extends LitElement {
     toSide(this);
   }
   /** every card a page can show (before hiding/ordering), for the page popup */
-  pageCards(key, down) { return key === "home" ? homeCards(this, this.home) : this.roomCards(this.rooms.find(r => r.id === key), false, down); }
+  pageCards(key, down) { return key === "home" ? homeCards(this, this.home) : this.roomCards(anyRoom(this, key), false, down); }
   /** bg: the background is saved along (the page settings), or everything is reset: the start page's photo from the wizard then moves into its page settings */
   async savePage(key, cfg, bg = !cfg) {
     if (locked(this)) return;
@@ -731,7 +734,7 @@ class HacasaNova extends LitElement {
   /** the weather over the page photo, when it's on (Settings → Appearance, or per page); still in performance mode. A live landscape has its own */
   pageWeather(key) {
     const own = this.pageCfg(key)?.weather, on = own ? own === "on" : !!this.config.pageWeather, w = this.home?.weather;
-    return on && w?.state && !isLand(this.bgRaw(key === "home" ? null : this.rooms?.find(r => r.id === key))) ? html`<div class="pwx">${sky(this, w.state, "page", !!this.config.perfMode)}</div>` : nothing;
+    return on && w?.state && !isLand(this.bgRaw(key === "home" ? null : anyRoom(this, key))) ? html`<div class="pwx">${sky(this, w.state, "page", !!this.config.perfMode)}</div>` : nothing;
   }
   bgLook(key) {
     const pc = lookOf(this, key), b = dimOf(pc.dim) / 100, bl = blurOf(pc.bgBlur);
@@ -970,6 +973,7 @@ class HacasaNova extends LitElement {
     const room = this.room, h = this.home;
     const isPage = this.settings || this.page;
     if (isPage || room) this.classList.remove("night", "nalert");   // the night look belongs to the home page only
+    this.classList.toggle("board-on", !isPage && !!boardOf(this, room ? room.id : "home"));
     const lib = this.libPage(), bg = isPage ? (lib ? lib.bg(this) : "") : this.bgUrl(room);
     this._bgTone = isPage ? (!this.settings && !lib && PAGE_BG.includes(this.page) && !this.isDark ? "light" : null) : abstractTone(this.bgRaw(room));   // Sensors, Energy, Security, System: a light backdrop in Classic light   // a built-in background: light ones get dark text in Classic (updated)   // a library page has the picture of its title as photo
     // a photo shows only once it is ready (bgReady); meanwhile the last shown background holds. The switch fades the new one
@@ -982,7 +986,7 @@ class HacasaNova extends LitElement {
     const pending = !this.preview && ((this.userConfig === undefined && until("settings")) || (!!raw && !bg && until(raw)));
     const ready = !pending && (!bg || !this.bgOk(bg) || this.bgReady(bg));
     // which background this is: a photo, the colour of a room without one (by its name) or a page's own backdrop
-    const bgKey = !bg && isPage ? "plain:" + (PAGE_BG.includes(this.page) ? this.page : "") : this.bgOk(bg) ? bg : "grad:" + (room?.slug || "home");
+    const bgKey = !bg && isPage ? "plain:" + (PAGE_BG.includes(this.page) ? this.page : "") : this.bgOk(bg) ? bg : "grad:" + (!room || room.page ? "home" : room.slug);
     if (bgKey !== this._bgKey) {
       // another background: what is on screen now is frozen as it looks this moment (zoom, opacity, dim and blur, live
       // layer) and stays under the new one until that has faded in. Re-rendering the old one as a fresh element made it
@@ -1010,7 +1014,7 @@ class HacasaNova extends LitElement {
     const phone = vpPhone(), pk = room ? room.id : "home", look = this.bgOk(bg) ? this.bgLook(pk) : "", wash = isPage ? "" : this.bgWash(pk);
     return html`${wxDefs}
       ${this._bgOuts || nothing}
-      ${!ready ? nothing : keyed(bgKey, isPage && !bg ? html`<div class=${PAGE_BG.includes(this.page) ? `bg plain pk pk-${this.page}` : "bg plain"}></div>` : html`<div class=${classMap({ bg: true, abs: !!this._bgTone, land: isLand(raw), grad: !this.bgOk(bg), ow: !!wash, [lib?.bgClass || "x"]: !!lib?.bgClass })} style=${this.bgStyle(bg, room?.slug) + look + wash}>${!isPage && this.bgOk(bg) ? html`${abstractLayer(this, raw, lookOf(this, room ? room.id : "home"))}${liveLayer(this, room, bg)}` : nothing}${look.includes("--bgs") ? html`<i class="bgsoft"></i>` : nothing}</div>`)}
+      ${!ready ? nothing : keyed(bgKey, isPage && !bg ? html`<div class=${PAGE_BG.includes(this.page) ? `bg plain pk pk-${this.page}` : "bg plain"}></div>` : html`<div class=${classMap({ bg: true, abs: !!this._bgTone, land: isLand(raw), grad: !this.bgOk(bg), ow: !!wash, [lib?.bgClass || "x"]: !!lib?.bgClass })} style=${this.bgStyle(bg, room?.page ? "home" : room?.slug) + look + wash}>${!isPage && this.bgOk(bg) ? html`${abstractLayer(this, raw, lookOf(this, room ? room.id : "home"))}${liveLayer(this, room, bg)}` : nothing}${look.includes("--bgs") ? html`<i class="bgsoft"></i>` : nothing}</div>`)}
       ${!isPage && ready && !this.idle && !this.edit && isLand(raw) && this.bgOk(bg) ? planesLayer(this, "page") : nothing}
       ${ready && !lib && !this.idle && !isLand(raw) ? festLayer(this, isPage || lookOf(this, pk)?.bgMove !== "off") : nothing}${ready && !lib && !this.idle ? festTop(this) : nothing}
       ${!isPage && ready ? this.pageWeather(room ? room.id : "home") : nothing}
@@ -1061,7 +1065,7 @@ class HacasaNova extends LitElement {
   renderBottomNav(room, isPage) {
     const srch = this.searchOpen && !this.settings, shortcuts = (this.config.bottomTabs || ["sensoren", "energie"]).map(k => PAGE_ALIAS[k] || k).filter(k => PAGES[k]);
     const toggleSearch = () => { this.searchOpen = !this.searchOpen; if (!this.searchOpen) this.search = ""; this.drawer = false; };
-    if (this.edit && !this.settings && !this.preview) return html`<div class="bnav"><div class="btabs pill edit"><span class="lbl"><ha-icon icon="mdi:pencil-outline"></ha-icon>${this.editKey === "home" ? t("Startpagina bewerken") : t("Kamer bewerken")}</span><a class="done" @click=${() => this.stopEdit()}>${t("Klaar")}</a></div></div>`;
+    if (this.edit && !this.settings && !this.preview) return html`<div class="bnav"><div class="btabs pill edit"><span class="lbl"><ha-icon icon="mdi:pencil-outline"></ha-icon>${this.editKey === "home" ? t("Startpagina bewerken") : pageDef(this, this.editKey) ? t("Pagina bewerken") : t("Kamer bewerken")}</span><a class="done" @click=${() => this.stopEdit()}>${t("Klaar")}</a></div></div>`;
     return html`<div class=${classMap({ bnav: true, srch })}>
       ${srch ? searchBar(this) : html`<div class="btabs pill">
         <a class=${classMap({ active: !room && !isPage })} title=${t("Thuis")} @click=${() => this.go(null)}><img class="ico" src=${icon("home")} alt=""><span>${t("Thuis")}</span></a>
@@ -1141,7 +1145,9 @@ class HacasaNova extends LitElement {
   /** the library pages as the last "rooms" of the room bar (each can be moved to More in its settings) */
   libNav() {
     const go = k => () => { this.drawer = false; this.navFloor = null; this.goPath("__" + k + "__"); };
-    return [...LIB_PAGES().filter(lp => lp.inBar(this) && lp.ready(this)).map(lp => ({ name: lp.name(), icon: lp.icon, active: !this.settings && this.page === lp.key, go: go(lp.key) })),
+    const own = r => ({ name: r.name, icon: r.icon || "mdi:view-dashboard-outline", active: this.room?.id === r.id && !this.settings, go: () => { this.drawer = false; this.navFloor = null; this.go(r); } });
+    return [...(this.config.navRooms === false ? [{ name: t("Thuis"), icon: "mdi:home-outline", active: !this.settings && !this.page && !this.room, go: () => this.go(null) }] : []), ...navPages(this, "bar").map(own),
+      ...LIB_PAGES().filter(lp => libInBar(this, lp) && lp.ready(this)).map(lp => ({ name: lp.name(), icon: lp.icon, active: !this.settings && this.page === lp.key, go: go(lp.key) })),
       ...OVERVIEW_PAGES.filter(k => pageMode(this, k) === "bar").map(k => ({ name: t(PAGES[k].label), icon: PAGES[k].icon, active: !this.settings && this.page === k, go: go(k) }))];
   }
   /** a library page, laid out like a room: its title block, then its cards in the strip */
@@ -1157,7 +1163,8 @@ class HacasaNova extends LitElement {
     const mvs = this.libNav();
     const { hideMore, hideSearch } = this.config;   // Settings › Top bar: leave More and/or the search button out of the bar
     let more = hideMore && hideSearch ? nothing : html`<span class="sep"></span>${hideMore ? nothing : html`<a class=${classMap({ more: true, active: !!isPage && !mvs.some(m => m.active) })} @click=${() => { this.drawer = false; this.openPopup({ type: "more" }); }}>${t("Meer")}</a>`}${hideSearch ? nothing : html`<a class=${classMap({ search: true, active: !!this.searchOpen })} title=${t("Zoeken")} @click=${() => { this.searchOpen = !this.searchOpen; if (!this.searchOpen) this.search = ""; }}><img class="ico" src=${icon("search")} alt=""></a>`}`;
-    const groups = this.config.navMode === "floors" ? this.floorGroups : [];
+    const rooms = this.config.navRooms === false ? [] : this.rooms;   // Settings › Top bar: only the pages in the bar
+    const groups = this.config.navMode === "floors" && rooms.length ? this.floorGroups : [];
     let homeLink = nothing;   // (the bar has its own home tab)
     if (this.drawer && this.config.phoneNav === "top" && vpPhone()) {
       // menu at the top: no bottom bar, so the drawer holds everything More has, with the logo above and the version below
@@ -1171,10 +1178,10 @@ class HacasaNova extends LitElement {
     }
     const gar = this.drawer || vpPhone() ? nothing : festGarland(this);
     if (groups.length < 2) return html`<div class="links pill">${homeLink}${gar}
-      <div class="rl">${this.rooms.map(r => html`<a class=${classMap({ active: room?.id === r.id })} @click=${() => this.go(r)}>${roomLabel(this, r)}</a>`)}${mvs.map(mv => html`<a class=${classMap({ active: mv.active })} @click=${mv.go}>${mv.name}</a>`)}
+      <div class="rl">${rooms.map(r => html`<a class=${classMap({ active: room?.id === r.id })} @click=${() => this.go(r)}>${roomLabel(this, r)}</a>`)}${mvs.map(mv => html`<a class=${classMap({ active: mv.active })} @click=${mv.go}>${mv.name}</a>`)}
         <div class=${classMap({ fl: true, ovf: true, open: this.navFloor === "ovf" })} @mouseleave=${() => { if (this.navFloor === "ovf") this.navFloor = null; }}>
           <a @click=${() => { this.navFloor = this.navFloor === "ovf" ? null : "ovf"; }}><b class="cnt"></b><ha-icon icon="mdi:chevron-down"></ha-icon></a>
-          <div class="dd">${this.rooms.map(r => html`<a class=${classMap({ active: room?.id === r.id })} @click=${() => { this.navFloor = null; this.go(r); }}>${roomLabel(this, r)}</a>`)}${mvs.map(mv => html`<a class=${classMap({ active: mv.active })} @click=${mv.go}>${mv.name}</a>`)}</div>
+          <div class="dd">${rooms.map(r => html`<a class=${classMap({ active: room?.id === r.id })} @click=${() => { this.navFloor = null; this.go(r); }}>${roomLabel(this, r)}</a>`)}${mvs.map(mv => html`<a class=${classMap({ active: mv.active })} @click=${mv.go}>${mv.name}</a>`)}</div>
         </div></div>${more}</div>`;
     const all = this.drawer && this.config.navExpand;   // mobile menu: every floor open, headers are just headings
     return html`<div class=${classMap({ links: true, pill: true, floors: true, expanded: all })}>${homeLink}${gar}
@@ -1260,6 +1267,7 @@ class HacasaNova extends LitElement {
   }
 
   renderHome(h) {
+    if (boardOf(this, "home")) { this.classList.remove("night", "nalert"); return renderBoard(this, "home", t(this.pageCfg("home").title || this.config.home?.greeting || "") || greeting(), h); }
     const items = vpSmall() ? [] : this.homeItems(h);   // a phone: in the bell (bell.js)
     // with the situations on (config.situations) the cards that matter now come first: morning, evening, night, away
     const editing = this.editing("home"), sit = this.config.situations ? situationOf(this) : null;
@@ -1390,6 +1398,7 @@ class HacasaNova extends LitElement {
   }
 
   renderRoom(r) {
+    if (boardOf(this, r.id)) return renderBoard(this, r.id, r.name);
     const items = vpSmall() ? [] : this.roomItems(r);   // a phone: in the bell (bell.js)
     const editing = this.editing(r.id), cards = editing ? editStrip(this, r.id) : this.stripKeys(r.id, this.nowOrder(r.id, this.tempCards(this.applyPage(r.id, this.roomCards(r)), r), r));
     const down = cards.length ? 0 : this.downCount(r);

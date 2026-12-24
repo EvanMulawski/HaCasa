@@ -4,6 +4,7 @@
 // the popup HaCasa has inside a Lovelace dashboard (addPopup in edit.js, cardForm in popups.js); they ask inSide() where they are.
 // Setting up a card that is there already (pop.editing) uses the same side panel and form, but like the page settings: every
 // change goes straight into the studio's draft, so the card on the page is the preview, and Undo and Done work as everywhere.
+import { boardOf, pageTitle } from "./boards.js";
 import { html, nothing } from "lit";
 import { t } from "./i18n.js";
 import { studioOn } from "./studio.js";
@@ -20,9 +21,9 @@ export const isAdd = pop => !!pop && (pop.type === "add" || !!pop.adding || !!po
 export const addPage = pop => pop.editing?.page ?? pop.adding?.page ?? pop.key;
 export const addOpen = p => !!p.sadd && inSide(p) && p.spage?.key === addPage(p.sadd);
 /** popups that need the whole window: they open over the studio, not in its preview */
-export const fullPop = pop => ["photopick", "actionCard", "tpl"].includes(pop?.type);   // tpl: edits the settings draft, which the preview doesn't have (#329)
+export const fullPop = pop => ["photopick", "actionCard", "tpl", "block", "blockadd", "boardcol", "cpage"].includes(pop?.type);   // tpl: edits the settings draft, which the preview doesn't have (#329)
 
-const pageName = (p, key) => key === "home" ? t("Startpagina") : p.rooms.find(r => r.id === key)?.name || key;
+const pageName = (p, key) => key === "home" ? t("Startpagina") : pageTitle(p, key);
 
 export function openAdd(p, pop) {
   const key = addPage(pop), was = p.sadd, at = x => [x?.type, x?.step, x?.kind, x && addPage(x), x?.editing?.key].join("|");
@@ -236,7 +237,7 @@ function editSide(p, cat) {
   };
 }
 /** the button at the top of a page's settings */
-export const addButton = (p, key) => html`<button class="addcard" @click=${() => p.openPopup({ type: "add", key })}><ha-icon icon="mdi:plus"></ha-icon><span>${t("Kaart toevoegen")}</span><ha-icon icon="mdi:chevron-right"></ha-icon></button>`;
+export const addButton = (p, key) => boardOf(p, key) ? nothing : html`<button class="addcard" @click=${() => p.openPopup({ type: "add", key })}><ha-icon icon="mdi:plus"></ha-icon><span>${t("Kaart toevoegen")}</span><ha-icon icon="mdi:chevron-right"></ha-icon></button>`;
 
 export const addStyles = `
   .studio .settings.side .addcard{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:0 14px;margin-bottom:8px;border:0;border-radius:var(--hc-radius-lg);background:var(--hc-ink);color:var(--hc-ink-inverse);font:inherit;font-size:14.5px;font-weight:600;text-align:left;cursor:pointer}
